@@ -1,0 +1,71 @@
+### ARCHIVO DE PRUEBAS DE INTEGRACIÓN DE API SIMULADA (pruebas.http)
+@baseUrl = http://localhost:3000
+
+### 1. GET /services - Obtener catálogo (Rol PROFESIONAL)
+GET {{baseUrl}}/services
+X-User-Id: usr-2
+X-User-Role: PROFESIONAL
+
+### 2. POST /appointments - Crear Cita Correcta (201 Created)
+POST {{baseUrl}}/appointments
+Content-Type: application/json
+X-User-Id: usr-4
+X-User-Role: CLIENTE
+
+{
+  "id": "apt-7",
+  "client_id": "usr-4",
+  "professional_id": "prof-1",
+  "service_id": "srv-1",
+  "fecha": "2026-11-15",
+  "hora_inicio": "14:00",
+  "hora_fin": "15:00",
+  "estado": "PENDIENTE_PAGO",
+  "monto_total": 120.00,
+  "monto_sena": 36.00
+}
+
+### 3. POST /appointments - Probar Traslape / Double-Booking (Simulación 409 Conflict)
+POST {{baseUrl}}/appointments
+Content-Type: application/json
+X-User-Id: usr-5
+X-User-Role: CLIENTE
+
+{
+  "id": "apt-8",
+  "client_id": "usr-5",
+  "professional_id": "prof-1",
+  "service_id": "srv-2",
+  "fecha": "2026-11-11",
+  "hora_inicio": "10:00",
+  "hora_fin": "10:30",
+  "estado": "PENDIENTE_PAGO",
+  "monto_total": 70.00,
+  "monto_sena": 35.00
+}
+
+### 4. POST /services - Probar Validación Seña 120% (Simulación 422 Unprocessable Entity)
+POST {{baseUrl}}/services
+Content-Type: application/json
+X-User-Id: usr-2
+X-User-Role: PROFESIONAL
+
+{
+  "id": "srv-err-1",
+  "professional_id": "prof-1",
+  "nombre": "Servicio Inválido Seña",
+  "duracion_min": 30,
+  "precio": 100.00,
+  "porcentaje_sena": 120,
+  "activo": true
+}
+
+### 5. GET /audit_logs - Intento sin permisos (Rol CLIENTE -> 403 Forbidden)
+GET {{baseUrl}}/audit_logs
+X-User-Id: usr-4
+X-User-Role: CLIENTE
+
+### 6. GET /audit_logs - Acceso autorizado a auditoría (Rol ADMIN -> 200 OK)
+GET {{baseUrl}}/audit_logs
+X-User-Id: usr-1
+X-User-Role: ADMIN
