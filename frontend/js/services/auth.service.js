@@ -1,14 +1,20 @@
 import { API_BASE_URL } from '../config.js';
 
+function makeError(code, message) {
+  const e = new Error(message);
+  e.code = code;
+  return e;
+}
+
 export async function getTestUsers() {
   const response = await fetch(`${API_BASE_URL}/users`);
-  if (!response.ok) throw new Error('Error al obtener usuarios de prueba');
+  if (!response.ok) throw makeError('FETCH_ERROR', 'No se pudo conectar con el servidor. Inténtalo de nuevo.');
   return await response.json();
 }
 
 export async function loginAs(userId) {
   const response = await fetch(`${API_BASE_URL}/users/${userId}`);
-  if (!response.ok) throw new Error('Usuario no encontrado');
+  if (!response.ok) throw makeError('FETCH_ERROR', 'Usuario no encontrado');
   const user = await response.json();
   localStorage.setItem('currentUser', JSON.stringify(user));
   return user;
