@@ -1,0 +1,355 @@
+### AgendaPro — pruebas.http — Paso 5 FUSIONADO
+### Base: http://localhost:3000
+### Levantar antes: npx json-server mock-api/db.json --routes mock-api/routes.json --port 3000
+### Fecha demo: 2026-11-16
+### En VS Code instala la extension "REST Client" y dale a "Send Request" sobre cada bloque
+### Fusion: tu viejo (6 bloques) + mi nuevo (Paso 5) sin duplicar el 422 de seña
+### Variables unificadas a @base
+@base = http://localhost:3000
+@adminId = usr-1
+@adminRole = ADMIN
+@clienteId = usr-5
+@clienteRole = CLIENTE
+
+### ===== TU VIEJO 1 - GET servicios como PROFESIONAL =====
+GET {{base}}/services
+X-User-Id: usr-2
+X-User-Role: PROFESIONAL
+
+### ===== TU VIEJO 2 - POST cita correcta 201 - Corregido a 2026-11-16 14:00 =====
+### Antes era 2026-11-15, ahora es fecha demo. 14:00 esta libre porque apt-4 esta CANCELADA
+POST {{base}}/appointments
+Content-Type: application/json
+X-User-Id: usr-4
+X-User-Role: CLIENTE
+
+{
+  "id": "apt-7",
+  "client_id": "usr-4",
+  "professional_id": "prof-1",
+  "service_id": "srv-1",
+  "fecha": "2026-11-16",
+  "hora_inicio": "14:00",
+  "hora_fin": "15:00",
+  "estado": "PENDIENTE_PAGO",
+  "monto_total": 120.00,
+  "monto_sena": 36.00
+}
+
+### ===== TU VIEJO 3 - POST duplicado 409 - Corregido a 2026-11-16 10:30 =====
+### Antes era 2026-11-11 10:00, que no duplicaba nada. Ahora 10:30 duplica a apt-2 Carlos Peña CONFIRMADA
+POST {{base}}/appointments
+Content-Type: application/json
+X-User-Id: usr-5
+X-User-Role: CLIENTE
+
+{
+  "id": "apt-8",
+  "client_id": "usr-5",
+  "professional_id": "prof-1",
+  "service_id": "srv-2",
+  "fecha": "2026-11-16",
+  "hora_inicio": "10:30",
+  "hora_fin": "11:00",
+  "estado": "PENDIENTE_PAGO",
+  "monto_total": 70.00,
+  "monto_sena": 35.00
+}
+
+### ===== TU VIEJO 4 - POST servicio 422 seña 120 - Se queda UNO solo, no duplicado =====
+POST {{base}}/services
+Content-Type: application/json
+X-User-Id: usr-2
+X-User-Role: PROFESIONAL
+
+{
+  "id": "srv-err-1",
+  "professional_id": "prof-1",
+  "nombre": "Servicio Inválido Seña",
+  "duracion_min": 30,
+  "precio": 100.00,
+  "porcentaje_sena": 120,
+  "activo": true
+}
+
+### ===== TU VIEJO 5 - GET audit_logs como CLIENTE -> 403 =====
+### Este bloque NO estaba en mi nuevo, por eso lo conservamos
+GET {{base}}/audit_logs
+X-User-Id: usr-4
+X-User-Role: CLIENTE
+
+### ===== TU VIEJO 6 - GET audit_logs como ADMIN -> 200 =====
+GET {{base}}/audit_logs
+X-User-Id: usr-1
+X-User-Role: ADMIN
+
+### ===== LOGIN =====
+GET {{base}}/users
+X-User-Id: {{adminId}}
+X-User-Role: {{adminRole}}
+
+### ===== PT-1 HORARIOS =====
+GET {{base}}/schedules
+X-User-Id: {{adminId}}
+X-User-Role: {{adminRole}}
+
+### POST jornada OK - Domingo 2026-11-22 09:00-13:00 prof-1
+POST {{base}}/schedules
+Content-Type: application/json
+X-User-Id: {{adminId}}
+X-User-Role: {{adminRole}}
+
+{
+  "id": "sch-test-1",
+  "professional_id": "prof-1",
+  "dia_semana": 7,
+  "fecha_bloqueo": null,
+  "hora_inicio": "09:00",
+  "hora_fin": "13:00",
+  "es_bloqueo": false,
+  "motivo_bloqueo": "",
+  "activo": true,
+  "created_by": "usr-1",
+  "updated_by": "usr-1",
+  "created_at": "2026-11-16T10:00:00Z",
+  "updated_at": "2026-11-16T10:00:00Z"
+}
+
+### POST jornada 422 - inicio >= fin
+POST {{base}}/schedules
+Content-Type: application/json
+X-User-Id: {{adminId}}
+X-User-Role: {{adminRole}}
+
+{
+  "id": "sch-test-422",
+  "professional_id": "prof-1",
+  "dia_semana": 1,
+  "hora_inicio": "18:00",
+  "hora_fin": "09:00",
+  "es_bloqueo": false,
+  "activo": true,
+  "created_by": "usr-1",
+  "updated_by": "usr-1"
+}
+
+### POST jornada 403 - como CLIENTE
+POST {{base}}/schedules
+Content-Type: application/json
+X-User-Id: {{clienteId}}
+X-User-Role: {{clienteRole}}
+
+{
+  "id": "sch-test-403",
+  "professional_id": "prof-1",
+  "dia_semana": 1,
+  "hora_inicio": "09:00",
+  "hora_fin": "12:00",
+  "es_bloqueo": false,
+  "activo": true,
+  "created_by": "usr-5",
+  "updated_by": "usr-5"
+}
+
+### ===== PT-2 SERVICIOS =====
+GET {{base}}/services
+X-User-Id: {{adminId}}
+X-User-Role: {{adminRole}}
+
+### POST servicio OK
+POST {{base}}/services
+Content-Type: application/json
+X-User-Id: {{adminId}}
+X-User-Role: {{adminRole}}
+
+{
+  "id": "srv-test-1",
+  "professional_id": "prof-1",
+  "nombre": "Prueba - Corte Test",
+  "descripcion": "Servicio de prueba Paso 5",
+  "duracion_min": 30,
+  "precio": 50,
+  "porcentaje_sena": 30,
+  "activo": true,
+  "created_by": "usr-1",
+  "updated_by": "usr-1"
+}
+
+### ===== PT-3 AGENDAMIENTO =====
+GET {{base}}/appointments?fecha=2026-11-16&professional_id=prof-1
+X-User-Id: {{adminId}}
+X-User-Role: {{adminRole}}
+
+### POST pre-reserva OK - Prueba 1: 2026-11-16 10:00 libre
+POST {{base}}/appointments
+Content-Type: application/json
+X-User-Id: {{adminId}}
+X-User-Role: {{adminRole}}
+
+{
+  "id": "apt-prueba1",
+  "client_id": "usr-5",
+  "professional_id": "prof-1",
+  "service_id": "srv-1",
+  "fecha": "2026-11-16",
+  "hora_inicio": "10:00",
+  "hora_fin": "11:00",
+  "estado": "PENDIENTE_PAGO",
+  "monto_total": 120,
+  "monto_sena": 36,
+  "created_by": "usr-1",
+  "updated_by": "usr-1"
+}
+
+### ===== PT-4 PAGO =====
+GET {{base}}/appointments/apt-prueba1
+X-User-Id: {{adminId}}
+X-User-Role: {{adminRole}}
+
+### POST pago OK - APROBADO
+POST {{base}}/payments
+Content-Type: application/json
+X-User-Id: {{adminId}}
+X-User-Role: {{adminRole}}
+
+{
+  "id": "pay-prueba1",
+  "appointment_id": "apt-prueba1",
+  "monto": 36,
+  "estado": "APROBADO",
+  "metodo_pago": "Tarjeta",
+  "referencia_pasarela": "PAY-TEST-1",
+  "comprobante_codigo": "COMP-TEST-1",
+  "fecha_pago": "2026-11-16T10:05:00Z",
+  "created_by": "usr-1",
+  "updated_by": "usr-1"
+}
+
+### ===== PT-5 CHECK-IN / NO-SHOW =====
+GET {{base}}/appointments/apt-2
+X-User-Id: {{adminId}}
+X-User-Role: {{adminRole}}
+
+### PATCH Check-in - apt-2 a ATENDIDA (una sola vez)
+PATCH {{base}}/appointments/apt-2
+Content-Type: application/json
+X-User-Id: {{adminId}}
+X-User-Role: {{adminRole}}
+
+{
+  "estado": "ATENDIDA",
+  "updated_by": "usr-1"
+}
+
+### PATCH No-Show - apt-2 a NO_SHOW (una sola vez)
+PATCH {{base}}/appointments/apt-2
+Content-Type: application/json
+X-User-Id: {{adminId}}
+X-User-Role: {{adminRole}}
+
+{
+  "estado": "NO_SHOW",
+  "updated_by": "usr-1"
+}
+
+### ===== PT-6 REPROGRAMAR / CANCELAR =====
+PATCH {{base}}/appointments/apt-2
+Content-Type: application/json
+X-User-Id: {{adminId}}
+X-User-Role: {{adminRole}}
+
+{
+  "fecha": "2026-11-17",
+  "hora_inicio": "10:00",
+  "hora_fin": "10:30",
+  "estado": "REPROGRAMADA",
+  "updated_by": "usr-1"
+}
+
+### PATCH Cancelar con motivo - apt-3
+PATCH {{base}}/appointments/apt-3
+Content-Type: application/json
+X-User-Id: {{adminId}}
+X-User-Role: {{adminRole}}
+
+{
+  "estado": "CANCELADA",
+  "motivo_cancelacion": "Cliente no puede asistir",
+  "updated_by": "usr-1"
+}
+
+### ===== PT-7 LISTA DE ESPERA =====
+GET {{base}}/waitlist
+X-User-Id: {{adminId}}
+X-User-Role: {{adminRole}}
+
+### POST espera OK - Crea EN_ESPERA
+POST {{base}}/waitlist
+Content-Type: application/json
+X-User-Id: {{adminId}}
+X-User-Role: {{adminRole}}
+
+{
+  "id": "wtl-prueba1",
+  "client_id": "usr-7",
+  "professional_id": "prof-1",
+  "service_id": "srv-2",
+  "fecha_deseada": "2026-11-16",
+  "franja_horaria": "10:00-11:00",
+  "posicion": 4,
+  "estado": "EN_ESPERA",
+  "created_by": "usr-1",
+  "updated_by": "usr-1"
+}
+
+### PATCH espera - Ofertar cupo
+PATCH {{base}}/waitlist/wtl-prueba1
+Content-Type: application/json
+X-User-Id: {{adminId}}
+X-User-Role: {{adminRole}}
+
+{
+  "estado": "OFERTADO",
+  "updated_by": "usr-1"
+}
+
+### ===== PT-8 POLITICAS =====
+GET {{base}}/policies
+X-User-Id: {{adminId}}
+X-User-Role: {{adminRole}}
+
+### PATCH politica OK - 24h, 30%, 100%, umbral 2
+PATCH {{base}}/policies/pol-1
+Content-Type: application/json
+X-User-Id: {{adminId}}
+X-User-Role: {{adminRole}}
+
+{
+  "anticipacion_horas": 24,
+  "porcentaje_sena_default": 30,
+  "porcentaje_sena_alto_riesgo": 100,
+  "umbral_no_shows": 2,
+  "updated_by": "usr-1"
+}
+
+### PATCH politica 422 - umbral <= 0
+PATCH {{base}}/policies/pol-1
+Content-Type: application/json
+X-User-Id: {{adminId}}
+X-User-Role: {{adminRole}}
+
+{
+  "umbral_no_shows": 0,
+  "updated_by": "usr-1"
+}
+
+### PATCH politica 403 - como CLIENTE
+PATCH {{base}}/policies/pol-1
+Content-Type: application/json
+X-User-Id: {{clienteId}}
+X-User-Role: {{clienteRole}}
+
+{
+  "anticipacion_horas": 12,
+  "updated_by": "usr-5"
+}

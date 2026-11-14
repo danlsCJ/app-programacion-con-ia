@@ -1,0 +1,2035 @@
+<!doctype html>
+<html lang="es">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AgendaPro — Prototipo Frontend · 10 pantallas</title>
+  <meta name="description"
+    content="AgendaPro prototipo navegable: Dashboard, Horarios PT-1, Servicios PT-2, Agendamiento PT-3, Pago PT-4, Check-in PT-5, Reprogramación PT-6, Lista de Espera PT-7, Políticas PT-8. Datos simulados, sin backend.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #0F2A3D;
+      --secondary: #14B8A6;
+      --accent: #F59E0B;
+      --bg: #F8FAFC;
+      --card: #FFFFFF;
+      --text: #1E293B;
+      --muted: #64748B;
+      --border: #E2E8F0;
+      --success: #16A34A;
+      --warning: #EAB308;
+      --error: #DC2626;
+      --radius: 12px;
+      --shadow: 0 1px 3px rgba(15, 42, 61, .08), 0 4px 14px rgba(15, 42, 61, .05)
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    html {
+      scroll-behavior: smooth
+    }
+
+    body {
+      margin: 0;
+      font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.55
+    }
+
+    a {
+      color: var(--secondary)
+    }
+
+    button,
+    input,
+    select,
+    textarea {
+      font: inherit
+    }
+
+    button {
+      cursor: pointer
+    }
+
+    .skip {
+      position: absolute;
+      left: -9999px;
+      top: 0;
+      background: var(--primary);
+      color: #fff;
+      padding: 10px 14px;
+      z-index: 100;
+      border-radius: 0 0 8px 0
+    }
+
+    .skip:focus {
+      left: 0
+    }
+
+    .shell {
+      display: grid;
+      grid-template-columns: 264px 1fr;
+      min-height: 100vh
+    }
+
+    .sidebar {
+      background: var(--primary);
+      color: #fff;
+      padding: 18px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow: auto
+    }
+
+    .brand {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      padding: 4px 6px
+    }
+
+    .brand-mark {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: #fff;
+      display: grid;
+      place-items: center;
+      flex: none
+    }
+
+    .brand b {
+      font-size: 19px;
+      line-height: 1
+    }
+
+    .brand b i {
+      color: var(--secondary);
+      font-style: normal
+    }
+
+    .brand small {
+      display: block;
+      color: #CBD5E1;
+      font-size: 12px;
+      font-weight: 500
+    }
+
+    .nav {
+      display: flex;
+      flex-direction: column;
+      gap: 4px
+    }
+
+    .nav-label {
+      font-size: 11px;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: #94A3B8;
+      padding: 10px 10px 4px;
+      font-weight: 700
+    }
+
+    .nav button {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: 0;
+      color: #E2E8F0;
+      padding: 10px 10px;
+      border-radius: 10px;
+      font-weight: 500
+    }
+
+    .nav button:hover {
+      background: rgba(255, 255, 255, .08)
+    }
+
+    .nav button.active {
+      background: rgba(255, 255, 255, .14);
+      box-shadow: inset 3px 0 0 var(--secondary);
+      color: #fff
+    }
+
+    .nav button svg {
+      flex: none
+    }
+
+    .nav small {
+      margin-left: auto;
+      background: var(--secondary);
+      color: #fff;
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 999px
+    }
+
+    .user-card {
+      margin-top: auto;
+      background: rgba(255, 255, 255, .08);
+      border: 1px solid rgba(255, 255, 255, .12);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      gap: 10px;
+      align-items: center
+    }
+
+    .avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: var(--secondary);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      color: #fff;
+      flex: none
+    }
+
+    .user-card b {
+      font-size: 13px
+    }
+
+    .user-card span {
+      font-size: 12px;
+      color: #CBD5E1
+    }
+
+    .main-col {
+      min-width: 0;
+      display: flex;
+      flex-direction: column
+    }
+
+    .topbar {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 20
+    }
+
+    .hamburger {
+      display: none;
+      border: 1px solid var(--border);
+      background: #fff;
+      border-radius: 10px;
+      padding: 8px 10px
+    }
+
+    .search {
+      flex: 1;
+      max-width: 480px;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      background: var(--bg)
+    }
+
+    .search input {
+      border: 0;
+      background: transparent;
+      outline: 0;
+      width: 100%
+    }
+
+    .top-actions {
+      margin-left: auto;
+      display: flex;
+      gap: 8px;
+      align-items: center
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #fff;
+      display: grid;
+      place-items: center;
+      position: relative
+    }
+
+    .dot {
+      position: absolute;
+      top: 6px;
+      right: 7px;
+      width: 8px;
+      height: 8px;
+      background: var(--error);
+      border-radius: 50%
+    }
+
+    main {
+      padding: 22px;
+      max-width: 1180px;
+      width: 100%;
+      margin: 0 auto
+    }
+
+    .screen {
+      display: none
+    }
+
+    .screen.active {
+      display: block;
+      animation: fade .18s ease
+    }
+
+    .page-head {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      margin-bottom: 16px
+    }
+
+    .page-head h1 {
+      font-size: 24px;
+      line-height: 1.2;
+      margin: 0
+    }
+
+    .page-head p {
+      color: var(--muted);
+      margin: 6px 0 0;
+      max-width: 640px
+    }
+
+    .eyebrow {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--secondary);
+      margin-bottom: 6px
+    }
+
+    h2 {
+      font-size: 18px;
+      margin: 0
+    }
+
+    h3 {
+      font-size: 16px;
+      margin: 0
+    }
+
+    .grid {
+      display: grid;
+      gap: 14px
+    }
+
+    .g2 {
+      grid-template-columns: 1fr 1fr
+    }
+
+    .g3 {
+      grid-template-columns: 1fr 1fr 1fr
+    }
+
+    .g4 {
+      grid-template-columns: repeat(4, 1fr)
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 16px
+    }
+
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 12px
+    }
+
+    .card-head p {
+      color: var(--muted);
+      font-size: 12px;
+      margin: 2px 0 0
+    }
+
+    .kpi .label {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .06em
+    }
+
+    .kpi .value {
+      font-size: 28px;
+      font-weight: 800;
+      line-height: 1.1;
+      margin: 6px 0
+    }
+
+    .kpi .trend {
+      font-size: 12px;
+      font-weight: 600
+    }
+
+    .up {
+      color: var(--success)
+    }
+
+    .down {
+      color: var(--error)
+    }
+
+    .warn {
+      color: #92400E
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      text-decoration: none
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff
+    }
+
+    .btn-teal {
+      background: var(--secondary);
+      color: #fff
+    }
+
+    .btn-accent {
+      background: var(--accent);
+      color: var(--primary)
+    }
+
+    .btn-ghost {
+      background: #fff;
+      border-color: var(--border);
+      color: var(--text)
+    }
+
+    .btn-danger {
+      background: var(--error);
+      color: #fff
+    }
+
+    .btn-sm {
+      padding: 7px 11px;
+      font-size: 13px
+    }
+
+    .btn-block {
+      width: 100%
+    }
+
+    .btn:disabled {
+      opacity: .55;
+      cursor: not-allowed
+    }
+
+    .btn:focus-visible,
+    .icon-btn:focus-visible,
+    .nav button:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    textarea:focus-visible,
+    a:focus-visible {
+      outline: 3px solid rgba(20, 184, 166, .45);
+      outline-offset: 2px
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      white-space: nowrap
+    }
+
+    .b-ok {
+      background: #DCFCE7;
+      color: #166534
+    }
+
+    .b-warn {
+      background: #FEF9C3;
+      color: #854D0E
+    }
+
+    .b-err {
+      background: #FEE2E2;
+      color: #991B1B
+    }
+
+    .b-teal {
+      background: #CCFBF1;
+      color: #0F766E
+    }
+
+    .b-accent {
+      background: #FEF3C7;
+      color: #92400E
+    }
+
+    .b-gray {
+      background: #F1F5F9;
+      color: #475569
+    }
+
+    .table-wrap {
+      overflow: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #fff
+    }
+
+    .table-wrap table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 640px
+    }
+
+    .table-wrap th {
+      text-align: left;
+      font-size: 12px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--border);
+      background: #F8FAFC
+    }
+
+    .table-wrap td {
+      padding: 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle
+    }
+
+    .table-wrap tr:last-child td {
+      border-bottom: 0
+    }
+
+    .table-wrap tr:hover td {
+      background: #F8FAFC
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 12px
+    }
+
+    .field label {
+      font-weight: 600;
+      font-size: 13px
+    }
+
+    .field input,
+    .field select,
+    .field textarea {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      background: #fff;
+      width: 100%
+    }
+
+    .field textarea {
+      min-height: 76px;
+      resize: vertical
+    }
+
+    .help {
+      font-size: 12px;
+      color: var(--muted)
+    }
+
+    .msg {
+      font-size: 12px;
+      display: none;
+      gap: 6px;
+      align-items: center
+    }
+
+    .field.error input,
+    .field.error select,
+    .field.error textarea {
+      border-color: var(--error)
+    }
+
+    .field.error .msg.err {
+      display: flex;
+      color: var(--error)
+    }
+
+    .field.ok input {
+      border-color: var(--success)
+    }
+
+    .field.ok .msg.ok {
+      display: flex;
+      color: var(--success)
+    }
+
+    .alert {
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      gap: 10px;
+      border-left: 4px solid var(--border);
+      background: #F8FAFC;
+      margin-bottom: 12px
+    }
+
+    .alert.success {
+      border-color: var(--success);
+      background: #F0FDF4
+    }
+
+    .alert.warn {
+      border-color: var(--warning);
+      background: #FFFBEB
+    }
+
+    .alert.error {
+      border-color: var(--error);
+      background: #FEF2F2
+    }
+
+    .alert.info {
+      border-color: var(--secondary);
+      background: #F0FDFA
+    }
+
+    .slots {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px
+    }
+
+    .slot {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      background: #fff;
+      font-weight: 600
+    }
+
+    .slot small {
+      display: block;
+      color: var(--muted);
+      font-weight: 400
+    }
+
+    .slot.selected {
+      border-color: var(--secondary);
+      background: #F0FDFA;
+      box-shadow: 0 0 0 2px rgba(20, 184, 166, .25)
+    }
+
+    .slot:disabled {
+      opacity: .45;
+      text-decoration: line-through
+    }
+
+    .steps {
+      display: flex;
+      gap: 8px;
+      margin: 12px 0
+    }
+
+    .step {
+      flex: 1;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 13px
+    }
+
+    .step.active {
+      border-color: var(--secondary);
+      background: #F0FDFA
+    }
+
+    .step b {
+      display: block
+    }
+
+    .media {
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #E2E8F0
+    }
+
+    .media img {
+      width: 100%;
+      height: 150px;
+      object-fit: cover;
+      display: block
+    }
+
+    .media figcaption {
+      padding: 10px;
+      background: #fff;
+      font-size: 12px;
+      color: var(--muted)
+    }
+
+    .timer {
+      background: var(--primary);
+      color: #fff;
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px
+    }
+
+    .timer strong {
+      font-size: 22px
+    }
+
+    .timer span {
+      color: #FDE68A
+    }
+
+    .mini-cal {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      text-align: center;
+      font-size: 12px
+    }
+
+    .mini-cal div {
+      padding: 8px;
+      border-radius: 8px;
+      background: #fff;
+      border: 1px solid var(--border)
+    }
+
+    .mini-cal .today {
+      background: var(--secondary);
+      color: #fff;
+      border-color: var(--secondary);
+      font-weight: 700
+    }
+
+    .mini-cal .blocked {
+      background: #F1F5F9;
+      color: #94A3B8;
+      text-decoration: line-through
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 42, 61, .55);
+      display: none;
+      place-items: center;
+      padding: 16px;
+      z-index: 50
+    }
+
+    .modal-backdrop.open {
+      display: grid
+    }
+
+    .modal {
+      background: #fff;
+      border-radius: 16px;
+      max-width: 520px;
+      width: 100%;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, .25)
+    }
+
+    .toast {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 60;
+      background: var(--primary);
+      color: #fff;
+      padding: 12px 14px;
+      border-radius: 12px;
+      display: none;
+      gap: 10px;
+      align-items: center;
+      max-width: 360px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, .25)
+    }
+
+    .toast.show {
+      display: flex
+    }
+
+    .login-wrap {
+      max-width: 980px;
+      margin: 18px auto;
+      display: grid;
+      grid-template-columns: 1.05fr .95fr;
+      overflow: hidden;
+      border-radius: 18px;
+      background: #fff;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow)
+    }
+
+    .login-hero {
+      background: var(--primary);
+      color: #fff;
+      padding: 28px
+    }
+
+    .login-hero h1 {
+      font-size: 32px;
+      line-height: 1.15;
+      margin: 14px 0 10px
+    }
+
+    .login-hero p {
+      color: #CBD5E1
+    }
+
+    .login-form {
+      padding: 26px
+    }
+
+    .demo {
+      background: #F8FAFC;
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 12px;
+      color: var(--muted)
+    }
+
+    footer {
+      padding: 16px 22px;
+      color: var(--muted);
+      font-size: 12px;
+      text-align: center
+    }
+
+    .bottom-nav {
+      display: none
+    }
+
+    @media(max-width:960px) {
+      .shell {
+        grid-template-columns: 1fr
+      }
+
+      .sidebar {
+        position: fixed;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 280px;
+        z-index: 40;
+        transform: translateX(-105%);
+        transition: transform .2s
+      }
+
+      .sidebar.open {
+        transform: none
+      }
+
+      .hamburger {
+        display: inline-grid
+      }
+
+      .g4 {
+        grid-template-columns: 1fr 1fr
+      }
+
+      .g3 {
+        grid-template-columns: 1fr 1fr
+      }
+
+      .login-wrap {
+        grid-template-columns: 1fr
+      }
+
+      .search {
+        display: none
+      }
+    }
+
+    @media(max-width:640px) {
+      main {
+        padding: 14px
+      }
+
+      .g2,
+      .g3,
+      .g4,
+      .slots {
+        grid-template-columns: 1fr 1fr
+      }
+
+      .timer {
+        flex-direction: column;
+        align-items: flex-start
+      }
+
+      .bottom-nav {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: #fff;
+        border-top: 1px solid var(--border);
+        z-index: 30;
+        padding: 6px
+      }
+
+      .bottom-nav button {
+        border: 0;
+        background: #fff;
+        padding: 8px 4px;
+        font-size: 11px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
+        color: var(--muted)
+      }
+
+      .bottom-nav button.active {
+        color: var(--primary);
+        font-weight: 700
+      }
+
+      body {
+        padding-bottom: 62px
+      }
+
+      .toast {
+        left: 12px;
+        right: 12px;
+        max-width: none
+      }
+
+      /* FIX 1 — Móvil: tarjetas de servicios sin recorte */
+      #screen-pt2>.grid {
+        grid-template-columns: 1fr
+      }
+
+      #serviciosGrid {
+        grid-template-columns: 1fr !important
+      }
+
+      #serviciosGrid .card {
+        padding: 16px
+      }
+
+      #serviciosGrid .card>div:first-child {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px
+      }
+
+      #serviciosGrid .card h3 {
+        flex: 1;
+        min-width: 0;
+        display: block;
+        white-space: normal;
+        overflow: visible;
+        text-overflow: clip;
+        overflow-wrap: break-word;
+        word-break: break-word;
+        line-height: 1.35;
+        min-height: 2.7em;
+        font-size: 16px
+      }
+
+      #serviciosGrid .card .badge {
+        flex: none
+      }
+
+      #serviciosGrid .card p {
+        white-space: normal;
+        overflow: visible
+      }
+
+      #screen-dashboard .grid.g3 {
+        grid-template-columns: 1fr
+      }
+
+      .media img {
+        height: auto !important;
+        max-height: none;
+        aspect-ratio: auto;
+        object-fit: contain
+      }
+
+      .media figcaption {
+        font-size: 13px;
+        line-height: 1.5;
+        white-space: normal
+      }
+
+      /* FIX 2 — Móvil: ¿Cómo se conecta todo? más legible y con más separación */
+      .card-conecta {
+        padding: 20px !important;
+        display: flex;
+        flex-direction: column;
+        gap: 14px
+      }
+
+      .card-conecta h2 {
+        font-size: 17px;
+        line-height: 1.4
+      }
+
+      .card-conecta p {
+        font-size: 14.5px !important;
+        line-height: 1.7 !important;
+        color: var(--text) !important;
+        margin: 0 !important
+      }
+
+      .card-conecta .btn {
+        margin-top: 2px;
+        align-self: flex-start
+      }
+    }
+
+    @media(prefers-reduced-motion:reduce) {
+
+      *,
+      *::before,
+      *::after {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <a class="skip" href="#main">Saltar al contenido principal</a>
+  <div class="shell" id="shell">
+    <aside class="sidebar" id="sidebar" aria-label="Navegación principal">
+      <div class="brand"><span class="brand-mark" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24"
+            fill="none" stroke="#0F2A3D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="18" rx="2" />
+            <path d="M16 2v4M8 2v4M3 10h18" />
+            <path d="m9 16 2 2 4-4" stroke="#14B8A6" />
+          </svg></span><span><b>Agenda<i>Pro</i></b><small>SaaS · Agendas y Pagos</small></span></div>
+      <nav class="nav" aria-label="Pantallas">
+        <span class="nav-label">General</span>
+        <button data-nav="dashboard" class="active">📅 Dashboard</button>
+        <span class="nav-label">Configuración</span>
+        <button data-nav="pt1">🕒 PT-1 · Horarios</button>
+        <button data-nav="pt2">🧾 PT-2 · Servicios</button>
+        <button data-nav="pt8">⚙️ PT-8 · Políticas de cobro</button>
+        <span class="nav-label">Operación</span>
+        <button data-nav="pt3">✍️ PT-3 · Agendar cita</button>
+        <button data-nav="pt4">💳 PT-4 · Pago</button>
+        <button data-nav="pt5">✅ PT-5 · Check-in / No-Show</button>
+        <button data-nav="pt6">🔁 PT-6 · Reprogramar / Cancelar</button>
+        <button data-nav="pt7">⏳ PT-7 · Lista de espera</button>
+      </nav>
+      <div class="user-card"><span class="avatar" aria-hidden="true">DC</span><span><b id="userName">Daniel
+            Cjuro</b><br><span id="userRole">Administrador · Recepción</span></span></div>
+      <button class="btn btn-ghost btn-sm"
+        style="background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.2)" data-nav="login">↩ Salir /
+        Cambiar de cuenta</button>
+    </aside>
+    <div class="main-col">
+      <header class="topbar"><button class="hamburger" id="hamburger" aria-label="Abrir menú">☰</button><label
+          class="search" aria-label="Buscar en AgendaPro">🔍 <input type="search"
+            placeholder="Buscar cita, cliente o servicio… (simulado)"></label>
+        <div class="top-actions"><button class="icon-btn" aria-label="Notificaciones, 3 nuevas">🔔<span
+              class="dot"></span></button><button class="btn btn-teal btn-sm" data-nav="pt3">+ Nueva cita</button></div>
+      </header>
+      <main id="main">
+
+        <!-- LOGIN -->
+        <section class="screen" id="screen-login" aria-labelledby="login-title">
+          <div class="login-wrap">
+            <div class="login-hero">
+              <div style="display:flex;gap:8px;align-items:center"><span
+                  style="background:#fff;border-radius:10px;padding:6px 10px;color:#0F2A3D;font-weight:800">Agenda<span
+                    style="color:#14B8A6">Pro</span></span><span class="badge"
+                  style="background:rgba(255,255,255,.15);color:#fff">Prototipo · Prompt 2</span></div>
+              <h1 id="login-title">Una agenda que se cumple, sin perseguir a nadie.</h1>
+              <p>Reserva con seña, bloqueo de 10 minutos, recordatorios y lista de espera. Menos no-shows, menos huecos,
+                menos llamadas.</p>
+              <div class="grid g3" style="margin-top:18px">
+                <div style="background:rgba(255,255,255,.08);border-radius:12px;padding:12px"><b>92%</b><br><small
+                    style="color:#CBD5E1">Ocupación esta semana</small></div>
+                <div style="background:rgba(255,255,255,.08);border-radius:12px;padding:12px"><b>8%</b><br><small
+                    style="color:#CBD5E1">Tasa No-Show</small></div>
+                <div style="background:rgba(255,255,255,.08);border-radius:12px;padding:12px"><b>3</b><br><small
+                    style="color:#CBD5E1">En lista de espera</small></div>
+              </div>
+              <figure class="media" style="margin:18px 0 0"><img
+                  src="https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=800&q=60&fm=webp"
+                  alt="Profesional atendiendo a un cliente en su centro" loading="lazy" decoding="async" width="800"
+                  height="300">
+                <figcaption>Imagen WebP · Unsplash · loading="lazy" — contexto de centro / profesional</figcaption>
+              </figure>
+            </div>
+            <div class="login-form">
+              <p class="eyebrow">Bienvenido a AgendaPro</p>
+              <h2 style="font-size:24px">Iniciar sesión</h2>
+              <p style="color:var(--muted)">Usa una cuenta demo. No es autenticación real (RNF-06 se implementa en
+                backend).</p>
+              <div class="alert error" id="loginError" role="alert" style="display:none"><span
+                  aria-hidden="true">⚠️</span><span><b>Revisa tus datos.</b> <span id="loginErrorText">El correo no
+                    tiene un formato válido.</span></span></div>
+              <form id="loginForm" novalidate>
+                <div class="field" id="f-email"><label for="email">Correo electrónico</label><input id="email"
+                    type="email" placeholder="daniel@agendapro.demo" autocomplete="email"
+                    aria-describedby="email-help email-msg"><span class="help" id="email-help">Ejemplo:
+                    daniel@agendapro.demo</span><span class="msg err" id="email-msg">Ingresa un correo válido, por
+                    ejemplo daniel@agendapro.demo</span></div>
+                <div class="field" id="f-pass"><label for="password">Contraseña</label><input id="password"
+                    type="password" placeholder="••••••••" autocomplete="current-password"
+                    aria-describedby="pass-msg"><span class="msg err" id="pass-msg">La contraseña debe tener al menos 8
+                    caracteres.</span></div>
+                <div class="field"><label for="role">Ingresar como (demuestra RBAC · RNF-07)</label><select id="role">
+                    <option value="Administrador · Recepción">Administrador / Recepción — ve todo</option>
+                    <option value="Profesional">Profesional — configura y atiende</option>
+                    <option value="Cliente Final">Cliente Final — solo agenda y paga</option>
+                  </select><span class="help">La UI oculta acciones según rol. La seguridad real es backend.</span>
+                </div>
+                <label style="display:flex;gap:8px;align-items:center;margin:6px 0 12px"><input type="checkbox" checked>
+                  Recordarme en este dispositivo</label>
+                <button class="btn btn-primary btn-block" type="submit">Ingresar a AgendaPro →</button>
+              </form>
+              <div class="demo" style="margin-top:14px"><b>Credenciales demo:</b> daniel@agendapro.demo ·
+                <b>12345678</b> &nbsp;|&nbsp; <button class="btn btn-ghost btn-sm" type="button"
+                  id="fillDemo">Autocompletar demo</button><br>También puedes probar el error: deja el correo vacío o
+                con formato incorrecto.</div>
+              <p style="font-size:12px;color:var(--muted);margin-top:12px">¿Eres cliente? <a href="#/pt3-agendamiento"
+                  data-nav-link="pt3">Agendar sin cuenta con enlace directo →</a></p>
+            </div>
+          </div>
+        </section>
+
+        <!-- DASHBOARD -->
+        <section class="screen active" id="screen-dashboard" aria-labelledby="dash-title">
+          <div class="page-head">
+            <div>
+              <p class="eyebrow">Hoy · Domingo 8 de noviembre de 2026 · Arequipa</p>
+              <h1 id="dash-title">Buenos días, Daniel. Hoy tienes 6 citas.</h1>
+              <p>2 pendientes de check-in, 1 pago pendiente y 1 cupo liberado que ya se ofertó a lista de espera.</p>
+            </div>
+            <div style="display:flex;gap:8px"><button class="btn btn-ghost" data-nav="pt5">Ver check-in de
+                hoy</button><button class="btn btn-teal" data-nav="pt3">+ Nueva cita</button></div>
+          </div>
+          <div class="grid g4">
+            <div class="card kpi">
+              <div class="label">Citas hoy</div>
+              <div class="value">6</div>
+              <div class="trend up">▲ 2 vs. ayer</div>
+              <p style="color:var(--muted);font-size:12px">3 confirmadas · 2 atendidas · 1 pendiente</p>
+            </div>
+            <div class="card kpi">
+              <div class="label">Ocupación</div>
+              <div class="value">92%</div>
+              <div class="trend up">Agenda casi llena</div>
+              <div style="height:8px;background:#E2E8F0;border-radius:999px;margin-top:10px">
+                <div style="width:92%;height:8px;background:var(--secondary);border-radius:999px"></div>
+              </div>
+            </div>
+            <div class="card kpi">
+              <div class="label">Tasa No-Show</div>
+              <div class="value">8%</div>
+              <div class="trend down">▼ Mejor que el 14% del mes pasado</div>
+              <p style="color:var(--muted);font-size:12px">2 inasistencias en últimos 30 días</p>
+            </div>
+            <div class="card kpi">
+              <div class="label">Señas cobradas hoy</div>
+              <div class="value">S/ 210.00</div>
+              <div class="trend">3 pagos · 1 pendiente de S/ 45.00</div><button class="btn btn-accent btn-sm"
+                style="margin-top:8px" data-nav="pt4">Revisar pago pendiente →</button>
+            </div>
+          </div>
+          <div class="grid g2" style="margin-top:14px">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h2>Agenda de hoy</h2>
+                  <p>Ordenada por hora · PT-5 Check-in</p>
+                </div><button class="btn btn-ghost btn-sm" data-nav="pt5">Gestionar</button>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <caption style="text-align:left;padding:8px;font-weight:600">Citas de hoy</caption>
+                  <thead>
+                    <tr>
+                      <th>Hora</th>
+                      <th>Cliente / Servicio</th>
+                      <th>Estado</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><b>09:00</b></td>
+                      <td><b>María Torres</b><br><span style="color:var(--muted)">Corte + Color · 60 min</span></td>
+                      <td><span class="badge b-ok">Atendida</span></td>
+                      <td><button class="btn btn-ghost btn-sm" data-nav="pt5">Ver</button></td>
+                    </tr>
+                    <tr>
+                      <td><b>10:30</b></td>
+                      <td><b>Carlos Peña</b><br><span style="color:var(--muted)">Consulta · 30 min</span></td>
+                      <td><span class="badge b-ok">Confirmada</span></td>
+                      <td><button class="btn btn-teal btn-sm" data-nav="pt5">Check-in</button></td>
+                    </tr>
+                    <tr>
+                      <td><b>11:30</b></td>
+                      <td><b>Lucía Ramos</b><br><span style="color:var(--muted)">Limpieza facial · 45 min</span></td>
+                      <td><span class="badge b-warn">Pendiente de pago</span></td>
+                      <td><button class="btn btn-accent btn-sm" data-nav="pt4">Cobrar seña</button></td>
+                    </tr>
+                    <tr>
+                      <td><b>14:00</b></td>
+                      <td><b>— Cupo liberado —</b><br><span style="color:var(--muted)">Ofertado a Ana Díaz · Lista de
+                          espera</span></td>
+                      <td><span class="badge b-accent">Ofertado · 14:12</span></td>
+                      <td><button class="btn btn-ghost btn-sm" data-nav="pt7">Ver cola</button></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div>
+              <div class="card">
+                <div class="card-head">
+                  <div>
+                    <h2>Alertas que necesitan acción</h2>
+                    <p>RNF-02 · Lenguaje claro, sin códigos</p>
+                  </div>
+                </div>
+                <div class="alert warn"><span>⏰</span><span><b>Pre-reserva por vencer:</b> Lucía Ramos tiene
+                    <b>09:42</b> para pagar su seña. Si no paga, el turno se libera solo (RF-11).</span></div>
+                <div class="alert info"><span>ℹ️</span><span><b>Lista de espera:</b> Ana Díaz tiene 15 min para aceptar
+                    el cupo de las 14:00. Si no acepta, pasa a José L. (RF-17).</span></div>
+                <div class="alert error"><span>⚠️</span><span><b>Traslape evitado:</b> No se guardó un horario que se
+                    cruzaba con una cita confirmada (RF-02).</span></div>
+              </div>
+              <div class="card" style="margin-top:14px">
+                <div class="card-head">
+                  <div>
+                    <h2>Esta semana</h2>
+                    <p>Mini calendario · Noviembre</p>
+                  </div>
+                </div>
+                <div class="mini-cal" aria-label="Calendario semanal">
+                  <div>L</div>
+                  <div>M</div>
+                  <div>X</div>
+                  <div>J</div>
+                  <div>V</div>
+                  <div>S</div>
+                  <div>D</div>
+                  <div>3</div>
+                  <div>4</div>
+                  <div>5</div>
+                  <div>6</div>
+                  <div>7</div>
+                  <div class="today">8</div>
+                  <div>9</div>
+                  <div>10</div>
+                  <div class="blocked">11</div>
+                  <div>12</div>
+                  <div>13</div>
+                  <div>14</div>
+                  <div>15</div>
+                </div>
+                <p style="font-size:12px;color:var(--muted)">11 nov: bloqueado por feriado (PT-1 · RF-03). 8 nov: hoy.
+                </p>
+              </div>
+            </div>
+          </div>
+          <div class="grid g3" style="margin-top:14px">
+            <figure class="media"><img
+                src="https://images.unsplash.com/photo-1600334129128-685c5582fd35?auto=format&fit=crop&w=800&q=60&fm=webp"
+                alt="Servicio de spa y cuidado facial" loading="lazy" decoding="async" width="800" height="300">
+              <figcaption>Servicio destacado · Limpieza facial · S/ 90 · 45 min · Seña 30%</figcaption>
+            </figure>
+            <figure class="media"><img
+                src="https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?auto=format&fit=crop&w=800&q=60&fm=webp"
+                alt="Sesión de entrenamiento y bienestar" loading="lazy" decoding="async" width="800" height="300">
+              <figcaption>Servicio destacado · Evaluación física · S/ 70 · 30 min · Seña 50%</figcaption>
+            </figure>
+            <div class="card card-conecta">
+              <h2>¿Cómo se conecta todo?</h2>
+              <p style="color:var(--muted)">PT-1 + PT-2 + PT-8 definen qué ve el cliente en PT-3 y cuánto paga en PT-4.
+                PT-6 libera cupos que PT-7 reasigna.</p><button class="btn btn-primary btn-sm" data-nav="pt1">Empezar
+                por Horarios →</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- PT-1 -->
+        <section class="screen" id="screen-pt1" aria-labelledby="pt1-title">
+          <div class="page-head">
+            <div>
+              <p class="eyebrow">PT-1 · RF-01 · RF-02 · RF-03</p>
+              <h1 id="pt1-title">Configuración de Horarios</h1>
+              <p>Define jornadas, descansos y bloqueos. El sistema impide traslapes con citas confirmadas.</p>
+            </div><span class="badge b-teal">Profesional: Dra. Ana Torres · Arequipa</span>
+          </div>
+          <div class="alert error" id="pt1Error" role="alert" style="display:none"><span>⚠️</span><span><b>No se pudo
+                guardar.</b> <span id="pt1ErrorText">Ese horario se cruza con una cita confirmada.</span> Elige otro
+              bloque.</span></div>
+          <div class="alert success" id="pt1Ok" role="status" style="display:none"><span>✅</span><span><b>¡Horario
+                guardado!</b> Ya se refleja en la disponibilidad del cliente (RF-01).</span></div>
+          <div class="grid g2">
+            <form class="card" id="pt1Form" novalidate>
+              <div class="card-head">
+                <h2>Nueva jornada / bloqueo</h2>
+              </div>
+              <div class="grid g2">
+                <div class="field"><label for="pt1-dia">Día de semana</label><select id="pt1-dia">
+                    <option>Lunes</option>
+                    <option>Martes</option>
+                    <option>Miércoles</option>
+                    <option>Jueves</option>
+                    <option>Viernes</option>
+                    <option selected>Sábado</option>
+                    <option>Domingo</option>
+                  </select></div>
+                <div class="field"><label for="pt1-intervalo">Intervalo de turnos</label><select id="pt1-intervalo">
+                    <option>15 min</option>
+                    <option selected>30 min</option>
+                    <option>60 min</option>
+                  </select></div>
+              </div>
+              <div class="grid g2">
+                <div class="field" id="f-pt1-inicio"><label for="pt1-inicio">Hora inicio</label><input id="pt1-inicio"
+                    type="time" value="09:00"><span class="msg err">La hora de inicio debe ser menor que la hora de
+                    fin.</span></div>
+                <div class="field"><label for="pt1-fin">Hora fin</label><input id="pt1-fin" type="time" value="13:00">
+                </div>
+              </div>
+              <div class="field"><label for="pt1-descanso">Descanso / intervalo</label><input id="pt1-descanso"
+                  type="text" placeholder="Ej. 12:00–12:30 Almuerzo" value="12:00–12:30 Almuerzo"></div>
+              <div class="field"><label for="pt1-bloqueo">Bloqueo excepcional (feriado / vacaciones)</label><input
+                  id="pt1-bloqueo" type="date" value="2026-11-11"><span class="help">Ese día no aparecerá como
+                  disponible para el cliente (RF-03).</span></div>
+              <button class="btn btn-primary btn-block" type="submit">Guardar jornada</button><button
+                class="btn btn-ghost btn-block" type="button"
+                onclick="document.getElementById('pt1-inicio').value='10:00';document.getElementById('pt1-fin').value='10:30';document.getElementById('pt1Error').style.display='flex';document.getElementById('pt1ErrorText').textContent='Se cruza con la cita confirmada de Carlos Peña 10:30–11:00.'">Probar
+                error de traslape (demo)</button>
+            </form>
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h2>Jornadas configuradas</h2>
+                  <p>Se muestran como las ve el cliente</p>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Día</th>
+                      <th>Horario</th>
+                      <th>Intervalo</th>
+                      <th>Estado</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><b>Lunes a Viernes</b></td>
+                      <td>09:00–18:00</td>
+                      <td>30 min</td>
+                      <td><span class="badge b-ok">Activo</span></td>
+                    </tr>
+                    <tr>
+                      <td><b>Sábado</b></td>
+                      <td>09:00–13:00</td>
+                      <td>30 min</td>
+                      <td><span class="badge b-ok">Activo</span></td>
+                    </tr>
+                    <tr>
+                      <td><b>Domingo</b></td>
+                      <td>—</td>
+                      <td>—</td>
+                      <td><span class="badge b-gray">Cerrado</span></td>
+                    </tr>
+                    <tr>
+                      <td><b>11 nov 2026</b></td>
+                      <td>Bloqueo feriado</td>
+                      <td>—</td>
+                      <td><span class="badge b-err">Bloqueado</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <p style="font-size:12px;color:var(--muted);margin-top:10px">Regla: inicio &lt; fin · duración divisible
+                en intervalos exactos · sin traslape con citas confirmadas.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- PT-2 -->
+        <section class="screen" id="screen-pt2" aria-labelledby="pt2-title">
+          <div class="page-head">
+            <div>
+              <p class="eyebrow">PT-2 · RF-04 · RF-05</p>
+              <h1 id="pt2-title">Catálogo de Servicios</h1>
+              <p>Nombre, duración, precio y % de seña. El % debe estar entre 0% y 100%.</p>
+            </div><span class="badge b-teal">4 servicios activos · 1 inactivo</span>
+          </div>
+          <div class="alert error" id="pt2Error" role="alert" style="display:none"><span>⚠️</span><span><b>No se pudo
+                guardar el servicio.</b> El porcentaje de seña debe estar entre 0% y 100% (RF-05).</span></div>
+          <div class="alert success" id="pt2Ok" role="status" style="display:none"><span>✅</span><span><b>Servicio
+                guardado.</b> Ya está disponible para agendar en PT-3.</span></div>
+          <div class="grid g2">
+            <form class="card" id="pt2Form" novalidate>
+              <div class="card-head">
+                <h2>Crear / editar servicio</h2>
+              </div>
+              <div class="field"><label for="pt2-nombre">Nombre del servicio</label><input id="pt2-nombre"
+                  placeholder="Ej. Corte + Color" required></div>
+              <div class="field"><label for="pt2-desc">Descripción</label><textarea id="pt2-desc"
+                  placeholder="Qué incluye, para quién es, qué debe traer el cliente"></textarea></div>
+              <div class="grid g2">
+                <div class="field"><label for="pt2-dur">Duración (minutos)</label><input id="pt2-dur" type="number"
+                    min="1" value="60"></div>
+                <div class="field"><label for="pt2-precio">Precio base (S/)</label><input id="pt2-precio" type="number"
+                    min="0" step="0.01" value="120"></div>
+              </div>
+              <div class="field" id="f-pt2-sena"><label for="pt2-sena">% de seña / garantía (0–100)</label><input
+                  id="pt2-sena" type="number" min="0" max="100" value="30"><span class="help">Con S/ 120 y 30%, la seña
+                  es S/ 36.00. Si el cliente tiene 2+ no-shows, PT-8 puede exigir 100%.</span><span class="msg err">Debe
+                  estar entre 0% y 100%.</span></div>
+              <label style="display:flex;gap:8px;align-items:center;margin-bottom:12px"><input type="checkbox" checked>
+                Servicio activo y visible para clientes</label>
+              <button class="btn btn-primary btn-block" type="submit">Guardar servicio</button>
+            </form>
+            <div>
+              <div class="grid g2" id="serviciosGrid">
+                <div class="card">
+                  <div style="display:flex;justify-content:space-between">
+                    <h3>Corte + Color</h3><span class="badge b-ok">Activo</span>
+                  </div>
+                  <p style="color:var(--muted)">60 min · Seña 30% · <b>S/ 120.00</b></p>
+                  <p style="font-size:13px">Corte, color y peinado. Incluye lavado y asesoría.</p>
+                  <div style="display:flex;gap:8px"><button class="btn btn-ghost btn-sm">Editar</button><button
+                      class="btn btn-ghost btn-sm">Desactivar</button></div>
+                </div>
+                <div class="card">
+                  <div style="display:flex;justify-content:space-between">
+                    <h3>Consulta</h3><span class="badge b-ok">Activo</span>
+                  </div>
+                  <p style="color:var(--muted)">30 min · Seña 50% · <b>S/ 70.00</b></p>
+                  <p style="font-size:13px">Evaluación inicial y plan de tratamiento.</p>
+                  <div style="display:flex;gap:8px"><button class="btn btn-ghost btn-sm">Editar</button><button
+                      class="btn btn-ghost btn-sm">Desactivar</button></div>
+                </div>
+                <div class="card">
+                  <div style="display:flex;justify-content:space-between">
+                    <h3>Limpieza facial</h3><span class="badge b-ok">Activo</span>
+                  </div>
+                  <p style="color:var(--muted)">45 min · Seña 30% · <b>S/ 90.00</b></p>
+                  <p style="font-size:13px">Limpieza profunda, exfoliación e hidratación.</p>
+                  <div style="display:flex;gap:8px"><button class="btn btn-ghost btn-sm">Editar</button><button
+                      class="btn btn-ghost btn-sm">Desactivar</button></div>
+                </div>
+                <div class="card" style="opacity:.65">
+                  <div style="display:flex;justify-content:space-between">
+                    <h3>Masaje relajante</h3><span class="badge b-gray">Inactivo</span>
+                  </div>
+                  <p style="color:var(--muted)">60 min · Seña 30% · <b>S/ 110.00</b></p>
+                  <p style="font-size:13px">No visible para clientes hasta activarlo.</p><button
+                    class="btn btn-teal btn-sm">Activar</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- PT-3 -->
+        <section class="screen" id="screen-pt3" aria-labelledby="pt3-title">
+          <div class="page-head">
+            <div>
+              <p class="eyebrow">PT-3 · RF-06 · RF-07 · RF-08 · Enlace directo para el cliente</p>
+              <h1 id="pt3-title">Agendamiento de Cita</h1>
+              <p>El cliente solo ve slots libres. Al confirmar, el turno se bloquea 10 minutos hasta pagar.</p>
+            </div><span class="badge b-accent">Pre-reserva · Bloqueo 10 min</span>
+          </div>
+          <div class="steps" aria-label="Pasos de agendamiento">
+            <div class="step active" id="step1"><b>Paso 1</b> Servicio y profesional</div>
+            <div class="step" id="step2"><b>Paso 2</b> Fecha y hora</div>
+            <div class="step" id="step3"><b>Paso 3</b> Tus datos</div>
+          </div>
+          <div class="grid g2">
+            <div>
+              <div class="card" id="pt3-paso1">
+                <h2>1 · Elige servicio</h2>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"><button class="btn btn-teal btn-sm"
+                    type="button" data-servicio="Corte + Color · S/ 120 · 60 min">Corte + Color · S/ 120</button><button
+                    class="btn btn-ghost btn-sm" type="button" data-servicio="Consulta · S/ 70 · 30 min">Consulta · S/
+                    70</button><button class="btn btn-ghost btn-sm" type="button"
+                    data-servicio="Limpieza facial · S/ 90 · 45 min">Limpieza facial · S/ 90</button></div>
+                <div class="field"><label for="pt3-prof">Profesional</label><select id="pt3-prof">
+                    <option>Dra. Ana Torres — disponible hoy</option>
+                    <option>Dr. Luis Herrera — disponible mañana</option>
+                    <option>Recepción — asignar al primero libre</option>
+                  </select></div>
+                <div class="field"><label for="pt3-fecha">Fecha</label><input id="pt3-fecha" type="date"
+                    value="2026-11-09"></div>
+              </div>
+              <div class="card" id="pt3-paso2" style="margin-top:14px">
+                <h2>2 · Elige hora disponible</h2>
+                <p style="color:var(--muted);font-size:13px">Solo slots libres (RF-06). Los ocupados están tachados.</p>
+                <div class="slots" style="margin-top:10px" role="group" aria-label="Horarios disponibles">
+                  <button class="slot" type="button" data-slot="09:00">09:00<small>Libre</small></button><button
+                    class="slot" type="button" data-slot="09:30" disabled>09:30<small>Ocupado</small></button><button
+                    class="slot selected" type="button"
+                    data-slot="10:00">10:00<small>Seleccionado</small></button><button class="slot" type="button"
+                    data-slot="10:30">10:30<small>Libre</small></button><button class="slot" type="button"
+                    data-slot="11:00">11:00<small>Libre</small></button><button class="slot" type="button"
+                    data-slot="11:30" disabled>11:30<small>Ocupado</small></button><button class="slot" type="button"
+                    data-slot="14:00">14:00<small>Libre</small></button><button class="slot" type="button"
+                    data-slot="14:30">14:30<small>Libre</small></button>
+                </div>
+                <p style="font-size:12px;color:var(--muted);margin-top:8px">Si no hay hora que te sirva, <a
+                    href="#/pt7-lista-espera" data-nav-link="pt7">únete a la lista de espera →</a></p>
+              </div>
+            </div>
+            <form class="card" id="pt3Form" novalidate>
+              <h2>3 · Tus datos</h2>
+              <p style="color:var(--muted);font-size:13px">Validamos formato antes de reservar (RF-08). No guardamos
+                datos de tarjeta.</p>
+              <div class="field"><label for="pt3-nombre">Nombre completo</label><input id="pt3-nombre"
+                  placeholder="Ej. María Torres" value="María Torres"></div>
+              <div class="field" id="f-pt3-email"><label for="pt3-email">Correo electrónico</label><input id="pt3-email"
+                  type="email" placeholder="maria@correo.com" value="maria@correo.com"><span class="msg err">Ingresa un
+                  correo válido.</span></div>
+              <div class="field" id="f-pt3-tel"><label for="pt3-tel">Teléfono / WhatsApp (solo para recordatorio por
+                  correo en esta entrega)</label><input id="pt3-tel" type="tel" placeholder="Ej. 987 654 321"
+                  value="987 654 321"><span class="msg err">Ingresa un teléfono válido (mín. 9 dígitos).</span></div>
+              <div
+                style="background:#F8FAFC;border:1px solid var(--border);border-radius:12px;padding:12px;font-size:13px">
+                <b>Resumen:</b> <span id="pt3Resumen">Corte + Color · S/ 120 · 60 min</span><br><b>Fecha y hora:</b>
+                <span id="pt3ResumenHora">Lun 9 nov · 10:00</span><br><b>Seña a pagar:</b> <b style="color:#92400E">S/
+                  36.00 (30%)</b> · El resto se paga en el centro.</div>
+              <div class="alert warn"><span>⏰</span><span>Al confirmar, tu turno queda <b>bloqueado 10 minutos</b>
+                  mientras pagas. Si no pagas, se libera solo.</span></div>
+              <button class="btn btn-teal btn-block" type="submit">Confirmar pre-reserva y pasar a pago
+                →</button><button class="btn btn-ghost btn-block" type="button"
+                onclick="document.getElementById('pt3-email').value='correo-mal';document.getElementById('f-pt3-email').classList.add('error')">Probar
+                error de correo (demo)</button>
+            </form>
+          </div>
+        </section>
+
+        <!-- PT-4 -->
+        <section class="screen" id="screen-pt4" aria-labelledby="pt4-title">
+          <div class="page-head">
+            <div>
+              <p class="eyebrow">PT-4 · RF-09 · RF-10 · RF-11 · Pasarela Sandbox</p>
+              <h1 id="pt4-title">Procesamiento de Pago</h1>
+              <p>Paga la seña para confirmar. Datos ficticios de prueba, nunca reales.</p>
+            </div><span class="badge b-warn">Pendiente de pago</span>
+          </div>
+          <div class="timer" role="timer" aria-live="polite"><span><b>Tu turno está bloqueado</b><br><span>Si no pagas a
+                tiempo, se libera solo.</span></span><span style="text-align:right">Tiempo restante<br><strong
+                id="timerPago">09:42</strong></span></div>
+          <div class="grid g2" style="margin-top:14px">
+            <form class="card" id="pt4Form" novalidate>
+              <h2>Pagar seña — Tarjeta de prueba</h2>
+              <p style="color:var(--muted);font-size:13px">Usa la tarjeta de prueba: <b>4242 4242 4242 4242</b> · Vence
+                12/28 · CVC 123</p>
+              <div class="field"><label for="pt4-nombre">Nombre en la tarjeta</label><input id="pt4-nombre"
+                  value="María Torres"></div>
+              <div class="field" id="f-pt4-card"><label for="pt4-card">Número de tarjeta (sandbox)</label><input
+                  id="pt4-card" inputmode="numeric" placeholder="4242 4242 4242 4242" value="4242 4242 4242 4242"><span
+                  class="msg err">Ingresa 16 dígitos (solo prueba).</span></div>
+              <div class="grid g2">
+                <div class="field"><label for="pt4-exp">Vencimiento</label><input id="pt4-exp" placeholder="MM/AA"
+                    value="12/28"></div>
+                <div class="field"><label for="pt4-cvc">CVC</label><input id="pt4-cvc" inputmode="numeric"
+                    placeholder="123" value="123"></div>
+              </div>
+              <label style="display:flex;gap:8px"><input type="checkbox" checked> Acepto la política de cancelación
+                (24h) y el cobro de la seña.</label>
+              <div style="display:flex;gap:8px;margin-top:12px"><button class="btn btn-accent" type="submit"
+                  style="flex:1">Pagar S/ 36.00 y confirmar cita</button><button class="btn btn-ghost" type="button"
+                  id="pt4Fail">Simular pago fallido</button></div>
+              <div class="alert error" id="pt4Error" role="alert" style="display:none;margin-top:12px">
+                <span>❌</span><span><b>Pago rechazado (simulado).</b> La tarjeta fue declinada. Intenta con la tarjeta
+                  de prueba o elige otro método. Tu turno sigue bloqueado.</span></div>
+            </form>
+            <div>
+              <div class="card">
+                <h2>Resumen de la pre-reserva</h2>
+                <table style="width:100%;font-size:14px">
+                  <tr>
+                    <td style="color:var(--muted)">Servicio</td>
+                    <td style="text-align:right"><b>Corte + Color</b></td>
+                  </tr>
+                  <tr>
+                    <td style="color:var(--muted)">Profesional</td>
+                    <td style="text-align:right">Dra. Ana Torres</td>
+                  </tr>
+                  <tr>
+                    <td style="color:var(--muted)">Fecha y hora</td>
+                    <td style="text-align:right">Lun 9 nov · 10:00</td>
+                  </tr>
+                  <tr>
+                    <td style="color:var(--muted)">Total</td>
+                    <td style="text-align:right">S/ 120.00</td>
+                  </tr>
+                  <tr>
+                    <td style="color:var(--muted)">Seña hoy (30%)</td>
+                    <td style="text-align:right"><b style="color:#92400E">S/ 36.00</b></td>
+                  </tr>
+                  <tr>
+                    <td style="color:var(--muted)">Resto en el centro</td>
+                    <td style="text-align:right">S/ 84.00</td>
+                  </tr>
+                </table>
+                <p style="font-size:12px;color:var(--muted)">ID pre-reserva simulada: <b>PRE-2026-1042</b> · Comprobante
+                  se genera al aprobarse.</p>
+              </div>
+              <div class="card" id="pt4Success" style="margin-top:14px;display:none;border-color:var(--success)">
+                <h2 style="color:var(--success)">✅ Pago aprobado — Cita confirmada</h2>
+                <p>Comprobante: <b>COMP-8841-2026</b> · Se envió por correo (SMTP simulado). La cita ya aparece en
+                  Dashboard y en Check-in.</p><button class="btn btn-teal btn-sm" data-nav="dashboard">Ver en Dashboard
+                  →</button> <button class="btn btn-ghost btn-sm" data-nav="pt5">Ir a Check-in</button>
+              </div>
+              <div class="card" style="margin-top:14px">
+                <h2>Otros métodos (sandbox)</h2>
+                <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" type="button">Yape
+                    / Plin (demo)</button><button class="btn btn-ghost btn-sm" type="button">Transferencia
+                    (demo)</button><button class="btn btn-ghost btn-sm" type="button">Pago en recepción</button></div>
+                <p style="font-size:12px;color:var(--muted)">En producción: Stripe Sandbox o MercadoPago Sandbox +
+                  webhook (RF-10).</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- PT-5 -->
+        <section class="screen" id="screen-pt5" aria-labelledby="pt5-title">
+          <div class="page-head">
+            <div>
+              <p class="eyebrow">PT-5 · RF-12 · RF-13</p>
+              <h1 id="pt5-title">Check-in / No-Show</h1>
+              <p>Marca asistencia solo cuando la cita ya llegó a su hora. El historial de ausentismo se actualiza solo.
+              </p>
+            </div><span class="badge b-teal">Hoy · 6 citas</span>
+          </div>
+          <div class="grid g2">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h2>Citas de hoy</h2>
+                  <p>Haz clic en Atendida o No-Show</p>
+                </div>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:12px">
+                <div style="border:1px solid var(--border);border-radius:12px;padding:12px">
+                  <div style="display:flex;justify-content:space-between"><b>09:00 · María Torres</b><span
+                      class="badge b-ok" data-estado="1">Atendida</span></div>
+                  <p style="color:var(--muted);font-size:13px">Corte + Color · Historial: 0 no-shows · Riesgo bajo</p>
+                  <button class="btn btn-ghost btn-sm" disabled>Ya registrada</button>
+                </div>
+                <div style="border:1px solid var(--border);border-radius:12px;padding:12px">
+                  <div style="display:flex;justify-content:space-between"><b>10:30 · Carlos Peña</b><span
+                      class="badge b-ok" data-estado="2">Confirmada</span></div>
+                  <p style="color:var(--muted);font-size:13px">Consulta · Historial: 1 no-show · Riesgo medio</p>
+                  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-teal btn-sm"
+                      onclick="marcarCheckin(2,'Atendida')">✓ Marcar Atendida</button><button
+                      class="btn btn-danger btn-sm"
+                      onclick="abrirModal('Marcar No-Show','Carlos Peña no asistió a su cita de las 10:30. Se registrará 1 no-show en su historial y se aplicará la política de PT-8 en su próxima reserva. ¿Confirmas?','No-Show registrado. El historial de Carlos Peña ahora es 2 no-shows.')">Marcar
+                      No-Show</button><button class="btn btn-ghost btn-sm">En proceso</button></div>
+                </div>
+                <div style="border:1px solid var(--border);border-radius:12px;padding:12px">
+                  <div style="display:flex;justify-content:space-between"><b>11:30 · Lucía Ramos</b><span
+                      class="badge b-warn" data-estado="3">Pendiente de pago</span></div>
+                  <p style="color:var(--muted);font-size:13px">Limpieza facial · No se puede marcar asistencia hasta que
+                    pague.</p><button class="btn btn-accent btn-sm" data-nav="pt4">Cobrar seña primero</button>
+                </div>
+              </div>
+              <div class="field" style="margin-top:12px"><label for="pt5-obs">Observación del servicio
+                  (opcional)</label><textarea id="pt5-obs"
+                  placeholder="Ej. Cliente llegó 5 min tarde, se atendió completo."></textarea></div>
+              <button class="btn btn-primary" onclick="mostrarToast('Observación guardada (simulado).')">Guardar
+                observación</button>
+            </div>
+            <div>
+              <div class="card">
+                <h2>Historial de ausentismo</h2>
+                <div class="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Cliente</th>
+                        <th>No-Shows</th>
+                        <th>Tasa</th>
+                        <th>Próxima seña</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td><b>María Torres</b></td>
+                        <td>0</td>
+                        <td>0%</td>
+                        <td><span class="badge b-teal">30% normal</span></td>
+                      </tr>
+                      <tr>
+                        <td><b>Carlos Peña</b></td>
+                        <td>1</td>
+                        <td>12%</td>
+                        <td><span class="badge b-accent">50% · Riesgo medio</span></td>
+                      </tr>
+                      <tr>
+                        <td><b>José López</b></td>
+                        <td>3</td>
+                        <td>38%</td>
+                        <td><span class="badge b-err">100% · Alto riesgo</span></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <p style="font-size:12px;color:var(--muted)">Regla PT-8: más de 2 no-shows → se exige 100% por
+                  adelantado (RF-19).</p>
+              </div>
+              <div class="card" style="margin-top:14px">
+                <h2>Estado vacío / confirmación</h2>
+                <p style="color:var(--muted);font-size:13px">Si no hay citas, verás:</p>
+                <div
+                  style="border:1px dashed var(--border);border-radius:12px;padding:16px;text-align:center;color:var(--muted)">
+                  📭 Sin citas para esta fecha.<br><button class="btn btn-teal btn-sm" style="margin-top:8px"
+                    data-nav="pt3">Agendar cita</button></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- PT-6 -->
+        <section class="screen" id="screen-pt6" aria-labelledby="pt6-title">
+          <div class="page-head">
+            <div>
+              <p class="eyebrow">PT-6 · RF-14 · RF-15</p>
+              <h1 id="pt6-title">Reprogramación y Cancelación</h1>
+              <p>Si cancelas con menos de 24h, no se reembolsa la seña. La reprogramación libera tu horario anterior.
+              </p>
+            </div><span class="badge b-warn">Política: 24h · PT-8</span>
+          </div>
+          <div class="grid g2">
+            <form class="card" id="pt6Form" novalidate>
+              <h2>1 · Elige la cita</h2>
+              <div class="field"><label for="pt6-cita">Cita a modificar</label><select id="pt6-cita">
+                  <option value="45">María Torres · Lun 9 nov · 10:00 · Corte + Color · Seña S/ 36.00</option>
+                  <option value="0">Carlos Peña · Hoy 10:30 · Consulta · Seña S/ 35.00</option>
+                  <option value="45">Lucía Ramos · Hoy 11:30 · Limpieza facial · Seña S/ 27.00</option>
+                </select></div>
+              <fieldset style="border:1px solid var(--border);border-radius:12px;padding:12px">
+                <legend style="font-weight:700;padding:0 6px">¿Qué quieres hacer?</legend><label
+                  style="display:flex;gap:8px;margin-bottom:8px"><input type="radio" name="pt6-accion" value="repro"
+                    checked> Reprogramar a otra fecha/hora</label><label style="display:flex;gap:8px"><input
+                    type="radio" name="pt6-accion" value="cancel"> Cancelar cita</label>
+              </fieldset>
+              <div class="grid g2" style="margin-top:12px">
+                <div class="field"><label for="pt6-fecha">Nueva fecha</label><input id="pt6-fecha" type="date"
+                    value="2026-11-10"></div>
+                <div class="field"><label for="pt6-hora">Nueva hora</label><select id="pt6-hora">
+                    <option>09:00 · Libre</option>
+                    <option selected>10:00 · Libre</option>
+                    <option>14:00 · Libre</option>
+                  </select></div>
+              </div>
+              <div class="field"><label for="pt6-motivo">Motivo (obligatorio para cancelar)</label><textarea
+                  id="pt6-motivo" placeholder="Ej. Viaje imprevisto, necesito cambiar la fecha"></textarea></div>
+              <button class="btn btn-primary btn-block" type="submit">Calcular y continuar</button>
+            </form>
+            <div>
+              <div class="card" id="pt6Calc" style="display:none">
+                <h2>Resultado del cálculo</h2>
+                <p id="pt6CalcText" style="font-size:14px"></p>
+                <div style="display:flex;gap:8px"><button class="btn btn-teal"
+                    onclick="abrirModal('Confirmar cambio','Se aplicará el cálculo mostrado y se liberará el horario anterior. Se notificará por correo al cliente y a lista de espera si aplica.','Cambio confirmado. La cita quedó actualizada y el cupo anterior quedó libre.')">Confirmar
+                    cambio</button><button class="btn btn-ghost"
+                    onclick="document.getElementById('pt6Calc').style.display='none'">Volver</button></div>
+              </div>
+              <div class="card">
+                <h2>Cómo se calcula</h2>
+                <ul style="color:var(--muted);font-size:13px;line-height:1.7">
+                  <li><b>Más de 24h antes:</b> reembolso total de la seña.</li>
+                  <li><b>Menos de 24h antes:</b> se retiene la seña (S/ 36.00 en el ejemplo).</li>
+                  <li><b>Reprogramación:</b> el horario anterior queda libre y puede ofrecerse a lista de espera.</li>
+                </ul>
+                <div class="alert info"><span>ℹ️</span><span>Al cancelar, PT-7 se activa automáticamente: se oferta el
+                    cupo al primero de la cola.</span></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- PT-7 -->
+        <section class="screen" id="screen-pt7" aria-labelledby="pt7-title">
+          <div class="page-head">
+            <div>
+              <p class="eyebrow">PT-7 · RF-16 · RF-17 · Overbooking controlado</p>
+              <h1 id="pt7-title">Lista de Espera</h1>
+              <p>Cuando se libera un cupo, se oferta en orden de llegada. El cliente tiene 15 minutos para aceptar.</p>
+            </div><span class="badge b-accent">3 personas en espera</span>
+          </div>
+          <div class="timer"><span><b>Cupo ofertado ahora</b><br><span>Ana Díaz · Lun 9 nov · 14:00 · Corte +
+                Color</span></span><span style="text-align:right">Ventana para aceptar<br><strong
+                id="timerEspera">14:12</strong></span></div>
+          <div class="grid g2" style="margin-top:14px">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h2>Cola de espera</h2>
+                  <p>Orden de llegada · FIFO</p>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>Cliente</th>
+                      <th>Busca</th>
+                      <th>Estado</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><b>1</b></td>
+                      <td><b>Ana Díaz</b></td>
+                      <td>9–10 nov · Mañana</td>
+                      <td><span class="badge b-accent">Ofertado</span></td>
+                      <td><button class="btn btn-teal btn-sm"
+                          onclick="mostrarToast('Ana Díaz aceptó el cupo. Se creó pre-reserva y pasa a pago.')">Aceptó
+                          (demo)</button></td>
+                    </tr>
+                    <tr>
+                      <td><b>2</b></td>
+                      <td><b>José López</b></td>
+                      <td>9–11 nov · Tarde</td>
+                      <td><span class="badge b-teal">En espera</span></td>
+                      <td><button class="btn btn-ghost btn-sm">Ofertar si Ana no acepta</button></td>
+                    </tr>
+                    <tr>
+                      <td><b>3</b></td>
+                      <td><b>Pedro Salas</b></td>
+                      <td>10 nov · Cualquier hora</td>
+                      <td><span class="badge b-teal">En espera</span></td>
+                      <td><button class="btn btn-ghost btn-sm">Ver</button></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <p style="font-size:12px;color:var(--muted)">Si Ana no acepta en 15 min, el cupo pasa automáticamente a
+                José (RF-17).</p>
+            </div>
+            <form class="card" id="pt7Form" novalidate>
+              <h2>Inscribirse en lista de espera</h2>
+              <div class="field"><label for="pt7-nombre">Nombre</label><input id="pt7-nombre"
+                  placeholder="Ej. Ana Díaz"></div>
+              <div class="field"><label for="pt7-serv">Servicio que buscas</label><select id="pt7-serv">
+                  <option>Corte + Color</option>
+                  <option>Consulta</option>
+                  <option>Limpieza facial</option>
+                </select></div>
+              <div class="grid g2">
+                <div class="field"><label for="pt7-desde">Desde</label><input id="pt7-desde" type="date"
+                    value="2026-11-09"></div>
+                <div class="field"><label for="pt7-hasta">Hasta</label><input id="pt7-hasta" type="date"
+                    value="2026-11-11"></div>
+              </div>
+              <div class="field"><label for="pt7-email">Correo para avisarte</label><input id="pt7-email" type="email"
+                  placeholder="ana@correo.com"></div><button class="btn btn-primary btn-block" type="submit">Unirme a la
+                lista de espera</button>
+              <p style="font-size:12px;color:var(--muted)">Te avisaremos por correo apenas se libere un cupo compatible.
+              </p>
+            </form>
+          </div>
+        </section>
+
+        <!-- PT-8 -->
+        <section class="screen" id="screen-pt8" aria-labelledby="pt8-title">
+          <div class="page-head">
+            <div>
+              <p class="eyebrow">PT-8 · RF-18 · RF-19 · Cobro dinámico</p>
+              <h1 id="pt8-title">Políticas de Cobro Dinámico</h1>
+              <p>Define cuánto se exige según anticipación y riesgo de no-show. La regla se aplica sola en PT-3 y PT-4.
+              </p>
+            </div><span class="badge b-teal">Reglas activas</span>
+          </div>
+          <div class="grid g2">
+            <form class="card" id="pt8Form" novalidate>
+              <h2>Parámetros</h2>
+              <div class="field"><label for="pt8-anticip">Anticipación mínima para cancelar sin penalización
+                  (horas)</label><input id="pt8-anticip" type="number" min="0" value="24"><span class="help">Si cancela
+                  con menos horas, se retiene la seña.</span></div>
+              <div class="field"><label for="pt8-defecto">% de seña por defecto</label><input id="pt8-defecto"
+                  type="range" min="0" max="100" value="30"
+                  oninput="document.getElementById('pt8-defecto-val').textContent=this.value+'%'"><span><b
+                    id="pt8-defecto-val">30%</b> — se aplica a clientes sin historial negativo.</span></div>
+              <div class="field"><label for="pt8-riesgo">% de seña para clientes con alto ausentismo</label><input
+                  id="pt8-riesgo" type="number" min="0" max="100" value="100"><span class="help">Recomendado: 100% si
+                  supera el umbral.</span></div>
+              <div class="field"><label for="pt8-umbral">Umbral de no-shows para considerar alto riesgo</label><input
+                  id="pt8-umbral" type="number" min="1" value="2"><span class="help">Ejemplo: más de 2 no-shows → 100%
+                  por adelantado (RF-19).</span></div>
+              <button class="btn btn-primary btn-block" type="submit">Guardar políticas</button>
+            </form>
+            <div>
+              <div class="card">
+                <h2>Simulador — ¿Cuánto pagará este cliente?</h2>
+                <div class="field"><label for="pt8-cliente">Elige un cliente simulado</label><select id="pt8-cliente"
+                    onchange="simularPolitica()">
+                    <option value="0,30">María Torres — 0 no-shows</option>
+                    <option value="1,50">Carlos Peña — 1 no-show</option>
+                    <option value="3,100" selected>José López — 3 no-shows</option>
+                  </select></div>
+                <div class="alert warn" id="pt8Resultado"><span>⚠️</span><span><b>José López debe pagar 100% por
+                      adelantado: S/ 120.00</b><br>Supera el umbral de 2 no-shows. En PT-3 verá “Seña 100%” y en PT-4
+                    pagará el total.</span></div>
+                <p style="font-size:12px;color:var(--muted)">Esta es regla heurística, no ML real, como definió el
+                  análisis. El modelo ML queda como mejora futura.</p>
+              </div>
+              <div class="card" style="margin-top:14px">
+                <h2>Vista previa de la regla</h2>
+                <div
+                  style="background:#F8FAFC;border:1px solid var(--border);border-radius:12px;padding:12px;font-size:13px">
+                  Si un cliente cancela con <b>menos de 24h</b> → se retiene la seña.<br>Si tiene <b>más de 2
+                    no-shows</b> → próxima reserva exige <b>100%</b>.<br>Si no tiene historial negativo → exige
+                  <b>30%</b> por defecto.</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+      <footer>AgendaPro · Prototipo Prompt 2 · Datos simulados, sin backend ni base de datos · Paleta oficial · Inter ·
+        Lucide SVG · WebP lazy · <a href="#/dashboard" data-nav-link="dashboard">Volver al Dashboard</a></footer>
+    </div>
+  </div>
+  <nav class="bottom-nav" aria-label="Navegación móvil"><button data-nav="dashboard"
+      class="active">📅<span>Inicio</span></button><button data-nav="pt3">✍️<span>Agendar</span></button><button
+      data-nav="pt5">✅<span>Hoy</span></button><button data-nav="pt1">☰<span>Más</span></button></nav>
+  <div class="modal-backdrop" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <h2 id="modalTitle">Confirmar</h2>
+      <p id="modalText" style="color:var(--muted)">¿Confirmas esta acción?</p>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px"><button class="btn btn-ghost"
+          id="modalCancel">Volver</button><button class="btn btn-danger" id="modalConfirm">Confirmar</button></div>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"><span aria-hidden="true">✅</span><span
+      id="toastText">Listo.</span><button style="background:transparent;border:0;color:#fff;font-weight:800"
+      onclick="document.getElementById('toast').classList.remove('show')">✕</button></div>
+  <script>
+    let currentScreen = 'dashboard', modalAction = null;
+    function mostrarToast(msg) { const t = document.getElementById('toast'); document.getElementById('toastText').textContent = msg; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 4200) }
+    function showScreen(id) { currentScreen = id; document.querySelectorAll('.screen').forEach(s => s.classList.remove('active')); const el = document.getElementById('screen-' + id); if (el) el.classList.add('active'); document.querySelectorAll('[data-nav]').forEach(b => b.classList.toggle('active', b.dataset.nav === id)); document.getElementById('sidebar').classList.remove('open'); window.scrollTo({ top: 0 }); const titles = { login: 'Login · AgendaPro', dashboard: 'Dashboard · AgendaPro', pt1: 'PT-1 Horarios · AgendaPro', pt2: 'PT-2 Servicios · AgendaPro', pt3: 'PT-3 Agendamiento · AgendaPro', pt4: 'PT-4 Pago · AgendaPro', pt5: 'PT-5 Check-in · AgendaPro', pt6: 'PT-6 Reprogramar / Cancelar · AgendaPro', pt7: 'PT-7 Lista de Espera · AgendaPro', pt8: 'PT-8 Políticas · AgendaPro' }; document.title = titles[id] || 'AgendaPro'; if (id === 'login') { document.getElementById('shell').style.display = 'block'; document.querySelector('.topbar').style.display = 'none'; document.getElementById('sidebar').style.display = 'none'; document.querySelector('footer').style.display = 'none' } else { document.getElementById('shell').style.display = ''; document.querySelector('.topbar').style.display = ''; document.getElementById('sidebar').style.display = ''; document.querySelector('footer').style.display = ''; } }
+    function routeFromHash() { const h = location.hash.replace('#/', ''); const map = { '': 'dashboard', 'dashboard': 'dashboard', 'login': 'login', 'pt1-horarios': 'pt1', 'pt2-servicios': 'pt2', 'pt3-agendamiento': 'pt3', 'pt4-pago': 'pt4', 'pt5-checkin': 'pt5', 'pt6-reprogramar': 'pt6', 'pt7-lista-espera': 'pt7', 'pt8-politicas': 'pt8' }; showScreen(map[h] || 'dashboard') }
+    window.addEventListener('hashchange', routeFromHash);
+    document.querySelectorAll('[data-nav]').forEach(b => b.addEventListener('click', () => { const m = { dashboard: '#/dashboard', login: '#/login', pt1: '#/pt1-horarios', pt2: '#/pt2-servicios', pt3: '#/pt3-agendamiento', pt4: '#/pt4-pago', pt5: '#/pt5-checkin', pt6: '#/pt6-reprogramar', pt7: '#/pt7-lista-espera', pt8: '#/pt8-politicas' }; location.hash = m[b.dataset.nav] || '#/dashboard' }));
+    document.querySelectorAll('[data-nav-link]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); const m = { dashboard: '#/dashboard', pt3: '#/pt3-agendamiento', pt4: '#/pt4-pago', pt5: '#/pt5-checkin', pt7: '#/pt7-lista-espera' }; location.hash = m[a.dataset.navLink] || '#/dashboard' }));
+    document.getElementById('hamburger').addEventListener('click', () => document.getElementById('sidebar').classList.toggle('open'));
+    document.getElementById('fillDemo').addEventListener('click', () => { document.getElementById('email').value = 'daniel@agendapro.demo'; document.getElementById('password').value = '12345678'; mostrarToast('Credenciales demo completadas.') });
+    document.getElementById('loginForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const email = document.getElementById('email').value.trim();
+      const pass = document.getElementById('password').value;
+      const okEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+      document.getElementById('f-email').classList.toggle('error', !okEmail);
+      document.getElementById('f-pass').classList.toggle('error', pass.length < 8);
+      const err = document.getElementById('loginError');
+      if (!okEmail || pass.length < 8) {
+        err.style.display = 'flex';
+        document.getElementById('loginErrorText').textContent = !okEmail ? 'El correo no tiene un formato válido.' : 'La contraseña debe tener al menos 8 caracteres.';
+        return;
+      }
+      err.style.display = 'none';
+      // AQUÍ van tus líneas, adentro del submit:
+      document.getElementById('userRole').textContent = document.getElementById('role').value;
+      const emailLogin = document.getElementById('email').value.trim();
+      const nombreLogin = emailLogin.split('@')[0];
+      document.getElementById('userName').textContent = nombreLogin;
+      mostrarToast('Bienvenido, ' + nombreLogin + '. Sesión iniciada.');
+      location.hash = '#/dashboard';
+    });
+    document.querySelectorAll('[data-servicio]').forEach(b => b.addEventListener('click', () => { document.querySelectorAll('[data-servicio]').forEach(x => { x.className = 'btn btn-ghost btn-sm' }); b.className = 'btn btn-teal btn-sm'; document.getElementById('pt3Resumen').textContent = b.dataset.servicio }));
+    document.querySelectorAll('[data-slot]').forEach(b => b.addEventListener('click', () => { document.querySelectorAll('[data-slot]').forEach(x => x.classList.remove('selected')); b.classList.add('selected'); document.getElementById('pt3ResumenHora').textContent = 'Lun 9 nov · ' + b.dataset.slot }));
+    document.getElementById('pt3Form').addEventListener('submit', e => { e.preventDefault(); const em = document.getElementById('pt3-email').value.trim(), tel = document.getElementById('pt3-tel').value.replace(/\D/g, ''); const okEm = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em); document.getElementById('f-pt3-email').classList.toggle('error', !okEm); document.getElementById('f-pt3-tel').classList.toggle('error', tel.length < 9); if (!okEm || tel.length < 9) { mostrarToast('Revisa correo y teléfono.'); return } mostrarToast('Pre-reserva creada. Turno bloqueado 10 min. Pasando a pago…'); location.hash = '#/pt4-pago' });
+    document.getElementById('pt1Form').addEventListener('submit', e => { e.preventDefault(); const ini = document.getElementById('pt1-inicio').value, fin = document.getElementById('pt1-fin').value; if (ini >= fin) { document.getElementById('pt1Error').style.display = 'flex'; document.getElementById('pt1ErrorText').textContent = 'La hora de inicio debe ser menor que la hora de fin.'; return } document.getElementById('pt1Error').style.display = 'none'; document.getElementById('pt1Ok').style.display = 'flex'; mostrarToast('Jornada guardada (simulado).') });
+    document.getElementById('pt2Form').addEventListener('submit', e => { e.preventDefault(); const sena = Number(document.getElementById('pt2-sena').value); if (sena < 0 || sena > 100) { document.getElementById('pt2Error').style.display = 'flex'; document.getElementById('f-pt2-sena').classList.add('error'); return } document.getElementById('pt2Error').style.display = 'none'; document.getElementById('pt2Ok').style.display = 'flex'; mostrarToast('Servicio guardado (simulado).') });
+    document.getElementById('pt4Form').addEventListener('submit', e => { e.preventDefault(); const card = document.getElementById('pt4-card').value.replace(/\D/g, ''); if (card.length !== 16) { document.getElementById('f-pt4-card').classList.add('error'); return } document.getElementById('f-pt4-card').classList.remove('error'); document.getElementById('pt4Success').style.display = 'block'; mostrarToast('Pago aprobado. Cita confirmada. Comprobante COMP-8841-2026') });
+    document.getElementById('pt4Fail').addEventListener('click', () => { document.getElementById('pt4Error').style.display = 'flex'; mostrarToast('Pago rechazado (simulado). Intenta con la tarjeta de prueba.') });
+    document.getElementById('pt6Form').addEventListener('submit', e => { e.preventDefault(); const accion = document.querySelector('input[name="pt6-accion"]:checked').value; const box = document.getElementById('pt6Calc'); box.style.display = 'block'; document.getElementById('pt6CalcText').innerHTML = accion === 'repro' ? '<b>Reprogramación:</b> Lun 9 nov 10:00 → <b>Mar 10 nov · 10:00</b>. El horario anterior queda libre. Sin retención porque falta más de 24h.' : '<b>Cancelación:</b> Falta menos de 24h en este ejemplo. Se <b>retiene S/ 36.00</b> de seña y se libera el cupo para lista de espera.'; });
+    document.getElementById('pt7Form').addEventListener('submit', e => { e.preventDefault(); mostrarToast('Te uniste a la lista de espera (simulado). Te avisaremos por correo.'); });
+    document.getElementById('pt8Form').addEventListener('submit', e => { e.preventDefault(); mostrarToast('Políticas guardadas. Se aplicarán en la próxima reserva.'); });
+    function marcarCheckin(n, estado) { const badge = document.querySelector('[data-estado="' + n + '"]'); if (badge) { badge.textContent = estado; badge.className = 'badge b-ok' } mostrarToast('Check-in registrado: ' + estado + ' (simulado).') }
+    function simularPolitica() { const v = document.getElementById('pt8-cliente').value.split(','); const noshows = Number(v[0]), pct = Number(v[1]); const name = document.getElementById('pt8-cliente').selectedOptions[0].text.split(' — ')[0]; document.getElementById('pt8Resultado').innerHTML = '<span>⚠️</span><span><b>' + name + ' debe pagar ' + pct + '% por adelantado: S/ ' + (120 * pct / 100).toFixed(2) + '</b><br>' + (noshows > 2 ? 'Supera el umbral de 2 no-shows.' : 'Dentro del umbral, aplica seña normal / media.') + '</span>' }
+    function abrirModal(titulo, texto, confirmMsg) { document.getElementById('modalTitle').textContent = titulo; document.getElementById('modalText').textContent = texto; document.getElementById('modal').classList.add('open'); modalAction = () => { mostrarToast(confirmMsg); document.getElementById('modal').classList.remove('open') } }
+    document.getElementById('modalCancel').addEventListener('click', () => document.getElementById('modal').classList.remove('open'));
+    document.getElementById('modalConfirm').addEventListener('click', () => { if (modalAction) modalAction() });
+    document.getElementById('modal').addEventListener('click', e => { if (e.target.id === 'modal') document.getElementById('modal').classList.remove('open') });
+    let segPago = 582, segEspera = 852; setInterval(() => { if (segPago > 0) segPago--; const m = String(Math.floor(segPago / 60)).padStart(2, '0'), s = String(segPago % 60).padStart(2, '0'); const el = document.getElementById('timerPago'); if (el) el.textContent = m + ':' + s; if (segEspera > 0) segEspera--; const m2 = String(Math.floor(segEspera / 60)).padStart(2, '0'), s2 = String(segEspera % 60).padStart(2, '0'); const el2 = document.getElementById('timerEspera'); if (el2) el2.textContent = m2 + ':' + s2 }, 1000);
+    routeFromHash();
+  </script>
+  <script type="module" src="js/main.js"></script>
+</body>
+
+</html>

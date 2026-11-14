@@ -1,0 +1,5 @@
+{
+  "/appointments/pre-reserve": "/appointments",
+  "/appointments/today": "/appointments",
+  "/api/*": "/$1"
+}
