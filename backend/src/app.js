@@ -1,13 +1,14 @@
-const express = require('express');
-const cors = require('cors');
-require('dotenv').config();
+import express from 'express';
+import cors from 'cors';
+import dotenv from 'dotenv';
+import healthRoutes from './routes/health.routes.js';
+import authRoutes from './routes/auth.routes.js';
+import { errorHandler } from './middlewares/errorHandler.js';
 
-const healthRoutes = require('./routes/health.routes');
-const errorHandler = require('./middlewares/errorHandler');
+dotenv.config();
 
 const app = express();
 
-// Configuración CORS estricta según CORS_ORIGIN
 app.use(
   cors({
     origin: process.env.CORS_ORIGIN || 'http://localhost:5500',
@@ -18,10 +19,9 @@ app.use(
 
 app.use(express.json());
 
-// Rutas base
 app.use('/api', healthRoutes);
+app.use('/api/auth', authRoutes);
 
-// Ruta 404 para endpoints no existentes
 app.use((req, res) => {
   res.status(404).json({
     error: {
@@ -31,7 +31,6 @@ app.use((req, res) => {
   });
 });
 
-// Manejador centralizado de errores
 app.use(errorHandler);
 
-module.exports = app;
+export default app;
