@@ -1,0 +1,11 @@
+[cite: 22, 23, 24, 25]
+
+---
+
+#### B. Archivo `backend/.env.example` (Va dentro de `backend/`)
+```env
+PORT=4000
+DATABASE_URL=postgresql://USUARIO:CONTRASENA@localhost:5432/agendapro
+JWT_SECRET=reemplazar-por-un-valor-largo-y-aleatorio-de-32-caracteres
+JWT_EXPIRES_IN=2h
+CORS_ORIGIN=http://127.0.0.1:5500
