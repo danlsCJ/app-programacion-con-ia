@@ -1,12 +1,12 @@
 {
   "name": "agendapro-backend",
   "version": "1.0.0",
-  "description": "Backend API REST para AgendaPro SaaS (TS14)",
+  "type": "module",
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
-    "test": "jest --runInBand"
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
