@@ -1,10 +1,11 @@
-const express = require('express');
-const router = express.Router();
-const db = require('../config/db');
+import { Router } from 'express';
+import { query } from '../config/db.js';
+
+const router = Router();
 
 router.get('/health', async (req, res, next) => {
   try {
-    const result = await db.query('SELECT NOW() AS server_time');
+    const result = await query('SELECT NOW() AS server_time');
     res.status(200).json({
       status: 'OK',
       database: 'CONNECTED',
@@ -18,4 +19,4 @@ router.get('/health', async (req, res, next) => {
   }
 });
 
-module.exports = router;
+export default router;
