@@ -10,7 +10,7 @@ const app = express();
 // Configuración CORS estricta según CORS_ORIGIN
 app.use(
   cors({
-    origin: process.env.CORS_ORIGIN || 'http://127.0.0.1:5500',
+    origin: process.env.CORS_ORIGIN || 'http://localhost:5500',
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
     allowedHeaders: ['Content-Type', 'Authorization']
   })
