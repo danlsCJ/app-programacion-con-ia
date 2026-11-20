@@ -1,0 +1,205 @@
+# ============================================================
+# AgendaPro — API Tests (REST Client for VS Code)
+# Integrante 2 | AGENTS.md v1.3 | backend/tests/api.http
+# Instalar extensión "REST Client" (Huachao Mao) en VS Code
+# ============================================================
+
+@baseUrl = http://localhost:3000
+@token = {{login.response.body.$.token}}
+
+# ─────────────────────────────────────────────────────────────
+# 0. HEALTH CHECK — Verifica que el servidor está vivo
+# ─────────────────────────────────────────────────────────────
+### Health
+GET {{baseUrl}}/api/health
+Content-Type: application/json
+
+###
+
+# ─────────────────────────────────────────────────────────────
+# 1. LOGIN — Guarda el token para las siguientes peticiones
+#    Usa: daniel@agendapro.demo / secret (ADMIN, usr-1)
+# ─────────────────────────────────────────────────────────────
+# @name login
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "daniel@agendapro.demo",
+  "password": "secret"
+}
+
+###
+
+# ─────────────────────────────────────────────────────────────
+# 2. CP-01 — Crear cita válida (RF-06, RF-07)
+#    Cliente: Maria Torres (usr-4)
+#    Servicio: Corte + Color (srv-1) — 60 min, S/ 120.00, 30%
+#    Seña esperada: 36.00 (normal) ó 120.00 (si alto riesgo)
+#    Resultado esperado: 201, estado PENDIENTE_PAGO, TTL 10 min
+# ─────────────────────────────────────────────────────────────
+### CP-01: Crear cita válida
+POST {{baseUrl}}/api/appointments
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "client_id": "usr-4",
+  "professional_id": "prof-1",
+  "service_id": "srv-1",
+  "fecha": "2026-11-16",
+  "hora_inicio": "10:00"
+}
+
+###
+
+# ─────────────────────────────────────────────────────────────
+# 3. CP-02 — Horario ocupado / traslape (RF-07)
+#    Mismo profesional, misma fecha, horario que solapa con CP-01
+#    (10:00–11:00 solapa con 10:30–11:30)
+#    Resultado esperado: 409, error.code = SLOT_CONFLICT
+# ─────────────────────────────────────────────────────────────
+### CP-02: Horario ocupado (debe dar 409)
+POST {{baseUrl}}/api/appointments
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "client_id": "usr-5",
+  "professional_id": "prof-1",
+  "service_id": "srv-1",
+  "fecha": "2026-11-16",
+  "hora_inicio": "10:30"
+}
+
+###
+
+# ─────────────────────────────────────────────────────────────
+# 4. CP-03 — Datos incompletos (RF-06)
+#    Sin campo 'fecha'
+#    Resultado esperado: 400, error.code = VALIDATION_ERROR
+# ─────────────────────────────────────────────────────────────
+### CP-03: Datos incompletos (debe dar 400)
+POST {{baseUrl}}/api/appointments
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "client_id": "usr-4",
+  "professional_id": "prof-1",
+  "service_id": "srv-1",
+  "hora_inicio": "12:00"
+}
+
+###
+
+# ─────────────────────────────────────────────────────────────
+# 5. GET cita por ID — Para obtener monto_sena antes de pagar
+#    Reemplaza APT_ID con el id devuelto en CP-01
+# ─────────────────────────────────────────────────────────────
+### GET cita por ID
+GET {{baseUrl}}/api/appointments/APT_ID
+Authorization: Bearer {{token}}
+
+###
+
+# ─────────────────────────────────────────────────────────────
+# 6. CP-04 — Pago de seña válido (RF-09, RF-11)
+#    monto debe ser igual a monto_sena de la cita
+#    Resultado esperado: 201, pago APROBADO, cita CONFIRMADA
+# ─────────────────────────────────────────────────────────────
+### CP-04: Pago válido (debe dar 201)
+POST {{baseUrl}}/api/payments
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "appointment_id": "APT_ID",
+  "monto": 36.00,
+  "metodo_pago": "TARJETA_SANDBOX"
+}
+
+###
+
+# ─────────────────────────────────────────────────────────────
+# 7. CP-05 — Monto incorrecto (RF-09)
+#    Resultado esperado: 422, error.code = INVALID_PAYMENT_AMOUNT
+# ─────────────────────────────────────────────────────────────
+### CP-05: Monto incorrecto (debe dar 422)
+POST {{baseUrl}}/api/payments
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "appointment_id": "APT_ID",
+  "monto": 1.00,
+  "metodo_pago": "TARJETA_SANDBOX"
+}
+
+###
+
+# ─────────────────────────────────────────────────────────────
+# 8. Segundo pago APROBADO — Debe rechazarse (RF-10)
+#    Resultado esperado: 409, error.code = PAYMENT_ALREADY_APPROVED
+# ─────────────────────────────────────────────────────────────
+### Segundo pago (debe dar 409)
+POST {{baseUrl}}/api/payments
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "appointment_id": "APT_ID",
+  "monto": 36.00,
+  "metodo_pago": "TARJETA_SANDBOX"
+}
+
+###
+
+# ─────────────────────────────────────────────────────────────
+# 9. SEGURIDAD — Sin token (debe dar 401)
+# ─────────────────────────────────────────────────────────────
+### Seg-1: Sin token
+POST {{baseUrl}}/api/appointments
+Content-Type: application/json
+
+{
+  "client_id": "usr-4",
+  "professional_id": "prof-1",
+  "service_id": "srv-1",
+  "fecha": "2026-11-16",
+  "hora_inicio": "13:00"
+}
+
+###
+
+# ─────────────────────────────────────────────────────────────
+# 10. SEGURIDAD — Token alterado (debe dar 401)
+# ─────────────────────────────────────────────────────────────
+### Seg-3: Token alterado
+POST {{baseUrl}}/api/appointments
+Content-Type: application/json
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.ALTERADO.firma_invalida
+
+{
+  "client_id": "usr-4",
+  "professional_id": "prof-1",
+  "service_id": "srv-1",
+  "fecha": "2026-11-16",
+  "hora_inicio": "13:00"
+}
+
+###
+
+# ─────────────────────────────────────────────────────────────
+# 11. SEGURIDAD — SQL Injection en login (debe rechazar sin exponer SQL)
+# ─────────────────────────────────────────────────────────────
+### Seg-4: SQL Injection
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "' OR '1'='1",
+  "password": "cualquier_cosa"
+}
+
+###
