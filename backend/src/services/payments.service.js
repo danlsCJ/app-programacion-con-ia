@@ -140,3 +140,20 @@ export async function processPayment(data, userId, ipAddress) {
     client.release();
   }
 }
+
+// DEF-BACKEND-404: getPayments - listado para anti-duplicado frontend
+// GET /api/payments?appointment_id=apt-...&estado=APROBADO
+export async function getPayments(filters = {}) {
+  const { appointment_id, estado } = filters;
+  const conditions = [];
+  const values = [];
+  let idx = 1;
+  if (appointment_id) { conditions.push(`appointment_id = $${idx++}`); values.push(appointment_id); }
+  if (estado) { conditions.push(`estado = $${idx++}`); values.push(estado); }
+  const where = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+  const result = await pool.query(
+    `SELECT * FROM payments ${where} ORDER BY fecha_pago ASC`,
+    values
+  );
+  return result.rows;
+}

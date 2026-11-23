@@ -3,7 +3,6 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 import healthRoutes from './routes/health.routes.js';
 import authRoutes from './routes/auth.routes.js';
-// Integrante 2 — PT-3 y PT-4 (AGENTS.md v1.3)
 import appointmentsRoutes from './routes/appointments.routes.js';
 import paymentsRoutes from './routes/payments.routes.js';
 import { errorHandler } from './middlewares/errorHandler.js';
@@ -24,7 +23,6 @@ app.use(express.json());
 
 app.use('/api', healthRoutes);
 app.use('/api/auth', authRoutes);
-// PT-3 Agendamiento de Citas + PT-4 Procesamiento de Pago
 app.use('/api', appointmentsRoutes);
 app.use('/api', paymentsRoutes);
 

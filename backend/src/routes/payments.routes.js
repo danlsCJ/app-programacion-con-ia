@@ -7,7 +7,7 @@
 import { Router } from 'express';
 import { authenticateToken } from '../middlewares/auth.js';
 import { authorizeRoles } from '../middlewares/rbac.js';
-import { processPayment } from '../services/payments.service.js';
+import { processPayment, getPayments } from '../services/payments.service.js';
 
 const router = Router();
 
@@ -27,6 +27,21 @@ router.post(
       const ipAddress = req.ip || req.socket?.remoteAddress || null;
       const result = await processPayment(req.body, userId, ipAddress);
       return res.status(201).json(result);
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// DEF-BACKEND-404: GET /api/payments - listado para anti-duplicado
+router.get(
+  '/payments',
+  authenticateToken,
+  authorizeRoles('ADMIN', 'PROFESIONAL', 'CLIENTE'),
+  async (req, res, next) => {
+    try {
+      const payments = await getPayments(req.query);
+      return res.status(200).json(payments);
     } catch (err) {
       next(err);
     }

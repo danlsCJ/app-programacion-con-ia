@@ -1,7 +1,7 @@
 // ============================================================
 // appointments.service.js — PT-3 Agendamiento de Citas
 // Integrante 2 | AGENTS.md v1.3 | RF-06, RF-07, RF-08
-// Reglas: SELECT FOR UPDATE, traslape, seña dinámica, TTL 10 min
+// Reglas: SELECT FOR UPDATE, traslape, seña dinámica, TTL 10 min | DEF-9 HH:MM | DEF-BACKEND-404 getAppointments
 // ============================================================
 
 import crypto from 'crypto';
@@ -48,6 +48,18 @@ function addMinutes(timeStr, minutes) {
   const hh = String(Math.floor(total / 60)).padStart(2, '0');
   const mm = String(total % 60).padStart(2, '0');
   return `${hh}:${mm}`;
+}
+// DEF-9: Normalizar TIME de Postgres (HH:MM:SS) a contrato HH:MM
+function normalizarHoraHHMM(hora) {
+  if (typeof hora === 'string' && hora.length >= 5) return hora.slice(0, 5);
+  return hora;
+}
+function normalizarCitaHHMM(cita) {
+  if (!cita) return cita;
+  if (cita.hora_inicio !== undefined && cita.hora_inicio !== null) cita.hora_inicio = normalizarHoraHHMM(String(cita.hora_inicio));
+  if (cita.hora_fin !== undefined && cita.hora_fin !== null) cita.hora_fin = normalizarHoraHHMM(String(cita.hora_fin));
+  if (cita.fecha instanceof Date) cita.fecha = cita.fecha.toISOString().slice(0, 10);
+  return cita;
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -163,7 +175,7 @@ export async function createAppointment(data, userId, ipAddress) {
           $10, $10)
        RETURNING *`,
       [aptId, client_id, professional_id, service_id, fecha,
-       hora_inicio, hora_fin, montoTotal, montoSena, userId || 'system']
+        hora_inicio, hora_fin, montoTotal, montoSena, userId || 'system']
     );
 
     // 13. Auditoría (RF-11, RNF-08)
@@ -184,7 +196,7 @@ export async function createAppointment(data, userId, ipAddress) {
 
     await client.query('COMMIT');
 
-    return insertRes.rows[0];
+    return normalizarCitaHHMM(insertRes.rows[0]);
   } catch (err) {
     // Si el error no fue hecho por nosotros (rollback ya hecho), hacer rollback aquí
     try { await client.query('ROLLBACK'); } catch (_) { /* ya en rollback */ }
@@ -213,5 +225,30 @@ export async function getAppointmentById(id) {
     err.code = 'NOT_FOUND';
     throw err;
   }
-  return result.rows[0];
+  return normalizarCitaHHMM(result.rows[0]);
+}
+
+// DEF-BACKEND-404: getAppointments - listado con filtros para frontend
+// GET /api/appointments?fecha=2026-11-16&professional_id=prof-1&estado=...&client_id=...
+export async function getAppointments(filters = {}) {
+  const { fecha, professional_id, estado, client_id } = filters;
+  const conditions = [];
+  const values = [];
+  let idx = 1;
+  if (fecha) { conditions.push(`a.fecha = $${idx++}`); values.push(fecha); }
+  if (professional_id) { conditions.push(`a.professional_id = $${idx++}`); values.push(professional_id); }
+  if (estado) { conditions.push(`a.estado = $${idx++}`); values.push(estado); }
+  if (client_id) { conditions.push(`a.client_id = $${idx++}`); values.push(client_id); }
+  const where = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+  const result = await pool.query(
+    `SELECT a.*, s.nombre AS servicio_nombre, s.duracion_min,
+            u.nombre AS cliente_nombre, u.email AS cliente_email
+     FROM appointments a
+     INNER JOIN services s ON s.id = a.service_id
+     INNER JOIN users u ON u.id = a.client_id
+     ${where}
+     ORDER BY a.fecha ASC, a.hora_inicio ASC`,
+    values
+  );
+  return result.rows.map((r) => normalizarCitaHHMM(r));
 }

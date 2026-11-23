@@ -1,6 +1,6 @@
 // ============================================================
 // appointments.test.js — Tests Jest + Supertest
-// Integrante 2 | AGENTS.md v1.3 | RF-06, RF-07, RF-08, RF-09, RF-10
+// Integrante 2 | AGENTS.md v1.3 | RF-06, RF-07, RF-08, RF-09, RF-10 | DEF-8 limpieza + DEF-10 helper + DEF-9 HH:MM + DEF-BACKEND-404 listado
 // Comando: npm test  (desde carpeta backend/)
 // IMPORTANTE: ESModules — usar import, NO require
 // ============================================================
@@ -14,27 +14,44 @@ import { pool } from '../src/config/db.js';
 // ─────────────────────────────────────────────────────────────
 let tokenAdmin = '';
 let tokenCliente = '';
-let aptIdCreado = '';
 
-// Antes de todos los tests: login para obtener tokens reales
+// DEF-8: Limpieza automatica - no dejar basura en BD
+const FECHAS_PRUEBA = ['2026-11-25', '2026-11-26', '2026-11-27', '2026-12-11', '2026-12-12', '2026-12-13', '2026-12-14'];
+async function limpiarCitasPrueba() {
+  await pool.query(
+    `DELETE FROM payments WHERE appointment_id IN (SELECT id FROM appointments WHERE fecha = ANY($1))`,
+    [FECHAS_PRUEBA]
+  );
+  await pool.query(
+    `DELETE FROM appointments WHERE fecha = ANY($1)`,
+    [FECHAS_PRUEBA]
+  );
+}
 beforeAll(async () => {
-  // Login ADMIN (usr-1 — daniel@agendapro.demo)
-  const resAdmin = await request(app)
-    .post('/api/auth/login')
-    .send({ email: 'daniel@agendapro.demo', password: 'secret' });
+  await limpiarCitasPrueba();
+  const resAdmin = await request(app).post('/api/auth/login').send({ email: 'daniel@agendapro.demo', password: 'secret' });
   tokenAdmin = resAdmin.body.token;
-
-  // Login CLIENTE (usr-4 — maria.torres@gmail.com)
-  const resCliente = await request(app)
-    .post('/api/auth/login')
-    .send({ email: 'maria.torres@gmail.com', password: 'secret' });
+  const resCliente = await request(app).post('/api/auth/login').send({ email: 'maria.torres@gmail.com', password: 'secret' });
   tokenCliente = resCliente.body.token;
 });
-
-// Al terminar: cerrar pool de conexiones
 afterAll(async () => {
+  await limpiarCitasPrueba();
   await pool.end();
 });
+// DEF-10: Helper para PT-4 - cada test crea su propia cita, 0 aptIdCreado compartido
+let contadorPago = 0;
+async function crearCitaPendienteParaPago() {
+  contadorPago += 1;
+  const fecha = `2026-12-${String(10 + contadorPago).padStart(2, '0')}`;
+  const res = await request(app).post('/api/appointments').set('Authorization', `Bearer ${tokenAdmin}`).send({ client_id: 'usr-4', professional_id: 'prof-1', service_id: 'srv-1', fecha, hora_inicio: '09:00' });
+  if (res.status !== 201) throw new Error(`Helper crearCitaPendienteParaPago fallo: ${res.status} ${JSON.stringify(res.body)}`);
+  return res.body;
+}
+async function obtenerMontoSena(citaId) {
+  const citaRes = await request(app).get(`/api/appointments/${citaId}`).set('Authorization', `Bearer ${tokenAdmin}`);
+  if (citaRes.status !== 200) throw new Error(`Helper obtenerMontoSena fallo: ${citaRes.status} ${JSON.stringify(citaRes.body)}`);
+  return citaRes.body.monto_sena;
+}
 
 // ─────────────────────────────────────────────────────────────
 // SUITE: PT-3 — POST /api/appointments
@@ -60,7 +77,7 @@ describe('PT-3 POST /api/appointments', () => {
     expect(res.body.monto_sena).toBeDefined();
     expect(res.body.expiracion_pre_reserva).not.toBeNull(); // TTL 10 min
 
-    aptIdCreado = res.body.id; // Guardar para tests de pago
+    // DEF-10: CP-01 ya no guarda id para PT-4. PT-4 crea su propia cita.
   });
 
   // CP-02: Traslape — mismo profesional, mismo día, horario que choca
@@ -141,80 +158,62 @@ describe('PT-3 POST /api/appointments', () => {
 // SUITE: PT-4 — POST /api/payments
 // ─────────────────────────────────────────────────────────────
 describe('PT-4 POST /api/payments', () => {
-
-  // CP-05: Monto incorrecto
   test('RF-09: rechaza monto incorrecto con 422', async () => {
-    const res = await request(app)
-      .post('/api/payments')
-      .set('Authorization', `Bearer ${tokenAdmin}`)
-      .send({
-        appointment_id: aptIdCreado,
-        monto: 1.00,                 // No coincide con monto_sena
-        metodo_pago: 'TARJETA_SANDBOX'
-      });
-
+    const cita = await crearCitaPendienteParaPago();
+    const res = await request(app).post('/api/payments').set('Authorization', `Bearer ${tokenAdmin}`).send({ appointment_id: cita.id, monto: 1.00, metodo_pago: 'TARJETA_SANDBOX' });
     expect(res.status).toBe(422);
     expect(res.body.error.code).toBe('INVALID_PAYMENT_AMOUNT');
   });
-
-  // CP-04: Pago válido → cita CONFIRMADA
   test('RF-09, RF-11: pago correcto deja cita CONFIRMADA en la misma TX', async () => {
-    // Primero obtener monto_sena de la cita creada
-    const citaRes = await request(app)
-      .get(`/api/appointments/${aptIdCreado}`)
-      .set('Authorization', `Bearer ${tokenAdmin}`);
-
-    const montoSena = citaRes.body.monto_sena;
-
-    const res = await request(app)
-      .post('/api/payments')
-      .set('Authorization', `Bearer ${tokenAdmin}`)
-      .send({
-        appointment_id: aptIdCreado,
-        monto: parseFloat(montoSena),
-        metodo_pago: 'TARJETA_SANDBOX'
-      });
-
+    const cita = await crearCitaPendienteParaPago();
+    const montoSena = await obtenerMontoSena(cita.id);
+    const res = await request(app).post('/api/payments').set('Authorization', `Bearer ${tokenAdmin}`).send({ appointment_id: cita.id, monto: parseFloat(montoSena), metodo_pago: 'TARJETA_SANDBOX' });
     expect(res.status).toBe(201);
     expect(res.body.pago.estado).toBe('APROBADO');
     expect(res.body.cita.estado).toBe('CONFIRMADA');
     expect(res.body.pago.comprobante_codigo).toMatch(/^COMP-/);
   });
-
-  // RF-10: Segundo pago APROBADO debe rechazarse
   test('RF-10: segundo pago APROBADO para la misma cita es rechazado (409)', async () => {
-    const citaRes = await request(app)
-      .get(`/api/appointments/${aptIdCreado}`)
-      .set('Authorization', `Bearer ${tokenAdmin}`);
-    const montoSena = citaRes.body.monto_sena;
-
-    const res = await request(app)
-      .post('/api/payments')
-      .set('Authorization', `Bearer ${tokenAdmin}`)
-      .send({
-        appointment_id: aptIdCreado,
-        monto: parseFloat(montoSena),
-        metodo_pago: 'TARJETA_SANDBOX'
-      });
-
+    const cita = await crearCitaPendienteParaPago();
+    const montoSena = await obtenerMontoSena(cita.id);
+    await request(app).post('/api/payments').set('Authorization', `Bearer ${tokenAdmin}`).send({ appointment_id: cita.id, monto: parseFloat(montoSena), metodo_pago: 'TARJETA_SANDBOX' });
+    const res = await request(app).post('/api/payments').set('Authorization', `Bearer ${tokenAdmin}`).send({ appointment_id: cita.id, monto: parseFloat(montoSena), metodo_pago: 'TARJETA_SANDBOX' });
     expect(res.status).toBe(409);
     expect(res.body.error.code).toBe('PAYMENT_ALREADY_APPROVED');
   });
-
-  // RF-09: No se puede pagar cita CANCELADA
   test('RF-09: rechaza pago de cita en estado no permitido (422)', async () => {
-    // apt-4 está CANCELADA en el seed
-    const res = await request(app)
-      .post('/api/payments')
-      .set('Authorization', `Bearer ${tokenAdmin}`)
-      .send({
-        appointment_id: 'apt-4',
-        monto: 36.00,
-        metodo_pago: 'TARJETA_SANDBOX'
-      });
-
+    const res = await request(app).post('/api/payments').set('Authorization', `Bearer ${tokenAdmin}`).send({ appointment_id: 'apt-4', monto: 36.00, metodo_pago: 'TARJETA_SANDBOX' });
     expect(res.status).toBe(422);
     expect(res.body.error.code).toBe('INVALID_APPOINTMENT_STATE');
   });
+});
 
+// SUITE: DEF-BACKEND-404 - GET /api/appointments listado
+describe('DEF-BACKEND-404 GET /api/appointments listado', () => {
+  test('GET /api/appointments?fecha=2026-11-16 con token CLIENTE maria da 200 y no 404', async () => {
+    const res = await request(app).get('/api/appointments?fecha=2026-11-16').set('Authorization', `Bearer ${tokenCliente}`);
+    expect(res.status).toBe(200);
+    expect(Array.isArray(res.body)).toBe(true);
+  });
+  test('GET /api/appointments?fecha=2026-11-16 con token ADMIN daniel da 200 y no 404', async () => {
+    const res = await request(app).get('/api/appointments?fecha=2026-11-16').set('Authorization', `Bearer ${tokenAdmin}`);
+    expect(res.status).toBe(200);
+    expect(Array.isArray(res.body)).toBe(true);
+  });
+  test('GET /api/appointments?professional_id=prof-1 da 200 y filtra por profesional', async () => {
+    const res = await request(app).get('/api/appointments?professional_id=prof-1').set('Authorization', `Bearer ${tokenAdmin}`);
+    expect(res.status).toBe(200);
+    expect(Array.isArray(res.body)).toBe(true);
+    for (const cita of res.body) { expect(cita.professional_id).toBe('prof-1'); }
+  });
+  test('GET /api/appointments sin filtro da 200 y devuelve array', async () => {
+    const res = await request(app).get('/api/appointments').set('Authorization', `Bearer ${tokenAdmin}`);
+    expect(res.status).toBe(200);
+    expect(Array.isArray(res.body)).toBe(true);
+  });
+  test('GET /api/payments?appointment_id=apt-4 da 200 para anti-duplicado', async () => {
+    const res = await request(app).get('/api/payments?appointment_id=apt-4').set('Authorization', `Bearer ${tokenAdmin}`);
+    expect(res.status).toBe(200);
+    expect(Array.isArray(res.body)).toBe(true);
+  });
 });

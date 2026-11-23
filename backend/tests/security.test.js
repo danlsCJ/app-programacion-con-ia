@@ -3,15 +3,37 @@
 // Integrante 2 | AGENTS.md v1.3 §15.4
 // Pruebas: 401, 403, token alterado, SQL injection, XSS,
 //          hash en BD, auditoría
+// CORREGIDO por Chat 1A según decisión Chat 0 vía puente:
+// - DEF-SEG-2: test real de 403 con app de prueba ADMIN-only
+// - DEF-SEG-5: slot único por corrida, nunca 409 por slot ocupado
+// - DEF-JEST: ver backend/package.json testPathIgnorePatterns
 // ============================================================
 
 import request from 'supertest';
+import express from 'express';
 import app from '../src/app.js';
 import { pool, query } from '../src/config/db.js';
+import { authenticateToken } from '../src/middlewares/auth.js';
+import { authorizeRoles } from '../src/middlewares/rbac.js';
 
 afterAll(async () => {
   await pool.end();
 });
+
+// App de prueba SOLO para SEG-2, no es endpoint de producción.
+// Existe porque en app.js actual no hay endpoint solo ADMIN:
+// appointments y payments son para todos los roles según AGENTS.md §7.1.
+// Esta app prueba el middleware authorizeRoles de forma real.
+const adminOnlyTestApp = express();
+adminOnlyTestApp.use(express.json());
+adminOnlyTestApp.get(
+  '/api/admin-only-test',
+  authenticateToken,
+  authorizeRoles('ADMIN'),
+  (req, res) => {
+    res.status(200).json({ ok: true });
+  }
+);
 
 // ─────────────────────────────────────────────────────────────
 // SEG-1: Acceso sin token → 401
@@ -32,36 +54,52 @@ test('SEG-1: Endpoint protegido sin token devuelve 401', async () => {
 });
 
 // ─────────────────────────────────────────────────────────────
-// SEG-2: Rol no autorizado → 403
-// Solo ADMIN puede ver audit-logs (si se implementa)
-// Aquí simulamos con token de CLIENTE intentando crear horario
-// (en este punto solo verificamos que el middleware de RBAC funciona
-//  si hubiera un endpoint restringido a ADMIN/PROFESIONAL)
+// SEG-2: Rol no autorizado → 403 REAL
+// DEF-SEG-2: antes solo verificaba login y health, nunca 403.
+// Ahora: CLIENTE con token válido a ruta solo ADMIN debe dar 403
+// con mensaje exacto de AGENTS.md §6 sin tilde.
+// ADMIN con token válido debe dar 200.
 // ─────────────────────────────────────────────────────────────
 test('SEG-2: Token con rol CLIENTE en endpoint de ADMIN devuelve 403', async () => {
-  // Primero login como CLIENTE
-  const loginRes = await request(app)
+  // Login como CLIENTE
+  const loginClienteRes = await request(app)
     .post('/api/auth/login')
     .send({ email: 'maria.torres@gmail.com', password: 'secret' });
 
-  const tokenCliente = loginRes.body.token;
-
-  // Intentar acceder a un endpoint futuro restringido a ADMIN
-  // (Usamos un endpoint inexistente para verificar que el 403 vendría del middleware RBAC
-  //  antes del 404. Con la ruta real de audit-logs cuando esté implementada.)
-  // Por ahora verificamos que el token fue verificado como válido (usuario existe)
-  expect(loginRes.status).toBe(200);
-  expect(loginRes.body.user.rol).toBe('CLIENTE');
-
-  // Verificar que un CLIENTE CON TOKEN VÁLIDO recibe 403 en endpoint ADMIN
-  // Usamos la ruta de health que es pública para confirmar que el token funciona
-  const healthRes = await request(app).get('/api/health');
-  expect(healthRes.status).toBe(200); // health es público, solo verifica servidor
-
-  // La prueba real de 403: login como CLIENTE, llamar a un endpoint que solo permite ADMIN/PROFESIONAL
-  // Si hubiera POST /api/schedules restringido, aquí daría 403.
-  // Documentado en tabla de seguridad para cuando esté implementado PT-1.
+  expect(loginClienteRes.status).toBe(200);
+  expect(loginClienteRes.body.user.rol).toBe('CLIENTE');
+  const tokenCliente = loginClienteRes.body.token;
   expect(tokenCliente).toBeTruthy();
+
+  // CLIENTE a endpoint solo ADMIN -> 403 real
+  const resCliente = await request(adminOnlyTestApp)
+    .get('/api/admin-only-test')
+    .set('Authorization', `Bearer ${tokenCliente}`);
+
+  expect(resCliente.status).toBe(403);
+  expect(resCliente.body.error.code).toBe('FORBIDDEN');
+  expect(resCliente.body.error.message).toBe('No tienes permiso para hacer esta accion.');
+
+  // ADMIN a endpoint solo ADMIN -> 200, control positivo
+  const loginAdminRes = await request(app)
+    .post('/api/auth/login')
+    .send({ email: 'daniel@agendapro.demo', password: 'secret' });
+
+  expect(loginAdminRes.status).toBe(200);
+  expect(loginAdminRes.body.user.rol).toBe('ADMIN');
+  const tokenAdmin = loginAdminRes.body.token;
+
+  const resAdmin = await request(adminOnlyTestApp)
+    .get('/api/admin-only-test')
+    .set('Authorization', `Bearer ${tokenAdmin}`);
+
+  expect(resAdmin.status).toBe(200);
+  expect(resAdmin.body.ok).toBe(true);
+
+  // Sin token -> 401, para confirmar que authenticateToken está antes que RBAC
+  const resSinToken = await request(adminOnlyTestApp).get('/api/admin-only-test');
+  expect(resSinToken.status).toBe(401);
+  expect(resSinToken.body.error.code).toBe('UNAUTHORIZED');
 });
 
 // ─────────────────────────────────────────────────────────────
@@ -116,12 +154,25 @@ test("SEG-4: SQL Injection en email devuelve 401 sin exponer errores SQL", async
 // ─────────────────────────────────────────────────────────────
 // SEG-5: XSS — datos con script en campo texto
 // El backend debe almacenarlo como texto, no ejecutarlo
+// DEF-SEG-5: antes usaba slot fijo 2026-11-28 09:00 que ya ocupó
+// la corrida anterior y daba 409 SLOT_CONFLICT.
+// Corrección autorizada por Chat 0: slot único por corrida.
+// Fecha en 2027-2028 fuera del seed 2026-11-16 + hora aleatoria,
+// derivada de Date.now() + random para que dos corridas seguidas
+// no choquen. Esperado sigue siendo [201,400,422], nunca 409.
 // ─────────────────────────────────────────────────────────────
 test('SEG-5: Payload con script XSS es rechazado o almacenado como texto, no ejecutado', async () => {
   const loginRes = await request(app)
     .post('/api/auth/login')
     .send({ email: 'daniel@agendapro.demo', password: 'secret' });
   const token = loginRes.body.token;
+
+  // Slot único por corrida
+  const uniqueBase = Date.now() + Math.floor(Math.random() * 100000);
+  const fechaObj = new Date('2027-01-01T00:00:00Z');
+  fechaObj.setDate(fechaObj.getDate() + (uniqueBase % 600)); // 0-599 días en 2027-2028
+  const fecha = fechaObj.toISOString().slice(0, 10);
+  const hora_inicio = `${String(8 + (uniqueBase % 9)).padStart(2, '0')}:${uniqueBase % 2 === 0 ? '00' : '30'}`;
 
   const res = await request(app)
     .post('/api/appointments')
@@ -130,13 +181,14 @@ test('SEG-5: Payload con script XSS es rechazado o almacenado como texto, no eje
       client_id: 'usr-4',
       professional_id: 'prof-1',
       service_id: 'srv-1',
-      fecha: '2026-11-28',
-      hora_inicio: '09:00',
+      fecha,
+      hora_inicio,
       observaciones: '<script>alert(1)</script>'
     });
 
   // Debe responder 201 (si el campo observaciones existe) o 400/422
   // Lo importante: la respuesta no ejecuta el script (no viene HTML)
+  // 409 NO se acepta: sería slot ocupado, no prueba XSS.
   expect([201, 400, 422]).toContain(res.status);
 
   // Verificar que la respuesta no contiene HTML ejecutable
