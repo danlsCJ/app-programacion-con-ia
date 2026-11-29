@@ -1071,9 +1071,9 @@
         <span class="nav-label">General</span>
         <button data-nav="dashboard" class="active">📅 Dashboard</button>
         <span class="nav-label">Configuración</span>
-        <button data-nav="pt1">🕒 PT-1 · Horarios</button>
-        <button data-nav="pt2">🧾 PT-2 · Servicios</button>
-        <button data-nav="pt8">⚙️ PT-8 · Políticas de cobro</button>
+        <button data-nav="pt1" data-admin-only="true">PT-1 · Horarios</button>
+        <button data-nav="pt2" data-admin-only="true">PT-2 · Servicios</button>
+        <button data-nav="pt8" data-admin-only="true">PT-8 · Políticas de cobro</button>
         <span class="nav-label">Operación</span>
         <button data-nav="pt3">✍️ PT-3 · Agendar cita</button>
         <button data-nav="pt4">💳 PT-4 · Pago</button>
@@ -2021,6 +2021,27 @@
     routeFromHash();
   </script>
   <script type="module" src="js/main.js"></script>
+  <script>
+    function aplicarControlPorRol() {
+      let rol = localStorage.getItem('rol') || localStorage.getItem('role') || '';
+      if (!rol) {
+        const texto = document.body.innerText || '';
+        if (texto.toLowerCase().includes('cliente final')) rol = 'cliente';
+      }
+      const esCliente = rol.toLowerCase().includes('cliente') || rol.toLowerCase().includes('client');
+
+      ['screen-pt1', 'screen-pt2', 'screen-pt8'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.style.display = esCliente ? 'none' : '';
+      });
+
+      document.querySelectorAll('[data-nav="pt1"], [data-nav="pt2"], [data-nav="pt8"]').forEach(btn => {
+        btn.style.display = esCliente ? 'none' : '';
+      });
+    }
+    document.addEventListener('DOMContentLoaded', aplicarControlPorRol);
+    setInterval(aplicarControlPorRol, 1000);
+  </script>
 </body>
 
 </html>
