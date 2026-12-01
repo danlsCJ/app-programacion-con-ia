@@ -217,3 +217,38 @@ describe('DEF-BACKEND-404 GET /api/appointments listado', () => {
     expect(Array.isArray(res.body)).toBe(true);
   });
 });
+
+// SUITE: PT-5 — PATCH /api/appointments/:id (Check-in / No-Show + RBAC)
+describe('PT-5 PATCH /api/appointments/:id', () => {
+  test('ADMIN puede marcar cita CONFIRMADA como ATENDIDA (200) y rechaza doble check-in (422)', async () => {
+    const cita = await crearCitaPendienteParaPago();
+    const montoSena = await obtenerMontoSena(cita.id);
+    await request(app)
+      .post('/api/payments')
+      .set('Authorization', `Bearer ${tokenAdmin}`)
+      .send({ appointment_id: cita.id, monto: parseFloat(montoSena), metodo_pago: 'TARJETA_SANDBOX' });
+
+    const resOk = await request(app)
+      .patch(`/api/appointments/${cita.id}`)
+      .set('Authorization', `Bearer ${tokenAdmin}`)
+      .send({ estado: 'ATENDIDA' });
+    expect(resOk.status).toBe(200);
+    expect(resOk.body.estado).toBe('ATENDIDA');
+
+    const resDup = await request(app)
+      .patch(`/api/appointments/${cita.id}`)
+      .set('Authorization', `Bearer ${tokenAdmin}`)
+      .send({ estado: 'NO_SHOW' });
+    expect(resDup.status).toBe(422);
+    expect(resDup.body.error.code).toBe('INVALID_STATE_TRANSITION');
+  });
+
+  test('CLIENTE no puede hacer check-in en PATCH /api/appointments/:id (403)', async () => {
+    const res = await request(app)
+      .patch('/api/appointments/apt-2')
+      .set('Authorization', `Bearer ${tokenCliente}`)
+      .send({ estado: 'ATENDIDA' });
+    expect(res.status).toBe(403);
+    expect(res.body.error.code).toBe('FORBIDDEN');
+  });
+});
