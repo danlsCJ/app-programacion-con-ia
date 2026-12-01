@@ -228,6 +228,129 @@ export async function getAppointmentById(id) {
   return normalizarCitaHHMM(result.rows[0]);
 }
 
+// ─────────────────────────────────────────────────────────────
+// updateAppointment — PT-5 Check-in/No-Show, PT-6 Reprogramar/Cancelar
+// Solo actualiza campos permitidos. No permite cambiar monto ni servicio.
+// ─────────────────────────────────────────────────────────────
+export async function updateAppointment(id, data, userId, ipAddress) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    // 1. Bloquear la cita con SELECT FOR UPDATE
+    const aptRes = await client.query(
+      'SELECT * FROM appointments WHERE id = $1 FOR UPDATE',
+      [id]
+    );
+    if (aptRes.rows.length === 0) {
+      await client.query('ROLLBACK');
+      const err = new Error('La cita no existe.');
+      err.statusCode = 404;
+      err.code = 'NOT_FOUND';
+      throw err;
+    }
+    const current = aptRes.rows[0];
+
+    // 2. Validar transiciones de estado permitidas
+    const { estado, motivo_cancelacion, fecha, hora_inicio, hora_fin, observaciones } = data;
+
+    if (estado) {
+      const transicionesValidas = {
+        'PENDIENTE_PAGO': ['CONFIRMADA', 'CANCELADA'],
+        'CONFIRMADA': ['ATENDIDA', 'NO_SHOW', 'CANCELADA', 'REPROGRAMADA'],
+        'ATENDIDA': [],
+        'NO_SHOW': [],
+        'CANCELADA': [],
+        'REPROGRAMADA': ['PENDIENTE_PAGO', 'CONFIRMADA']
+      };
+      const permitidas = transicionesValidas[current.estado] || [];
+      if (!permitidas.includes(estado)) {
+        await client.query('ROLLBACK');
+        const err = new Error(`No se puede cambiar de ${current.estado} a ${estado}.`);
+        err.statusCode = 422;
+        err.code = 'INVALID_STATE_TRANSITION';
+        throw err;
+      }
+
+      // 3. Cancelación requiere motivo (AGENTS.md §10.6)
+      if (estado === 'CANCELADA' && !motivo_cancelacion?.trim()) {
+        await client.query('ROLLBACK');
+        const err = new Error('El motivo es obligatorio para cancelar.');
+        err.statusCode = 422;
+        err.code = 'VALIDATION_ERROR';
+        throw err;
+      }
+
+      // 4. NO_SHOW incrementa no_show_count en la misma TX (AGENTS.md §10.1 bug fix)
+      if (estado === 'NO_SHOW') {
+        await client.query(
+          'UPDATE users SET no_show_count = no_show_count + 1, updated_at = NOW() WHERE id = $1',
+          [current.client_id]
+        );
+      }
+    }
+
+    // 5. Reprogramación: validar traslape si cambia fecha/hora
+    if (fecha && hora_inicio) {
+      const newHoraFin = hora_fin || addMinutes(hora_inicio, 60);
+      const traslapeRes = await client.query(
+        `SELECT id FROM appointments
+         WHERE professional_id = $1
+           AND fecha = $2
+           AND id != $3
+           AND estado IN ('PENDIENTE_PAGO', 'CONFIRMADA')
+           AND hora_inicio < $5::time
+           AND $4::time < hora_fin`,
+        [current.professional_id, fecha, id, hora_inicio, newHoraFin]
+      );
+      if (traslapeRes.rows.length > 0) {
+        await client.query('ROLLBACK');
+        const err = new Error('Ese horario se cruza con una cita confirmada. Elige otro bloque.');
+        err.statusCode = 409;
+        err.code = 'SLOT_CONFLICT';
+        throw err;
+      }
+    }
+
+    // 6. Construir UPDATE dinámico solo con campos proporcionados
+    const sets = ['updated_by = $1', 'updated_at = NOW()'];
+    const values = [userId || 'system'];
+    let idx = 2;
+
+    if (estado) { sets.push(`estado = $${idx++}`); values.push(estado); }
+    if (motivo_cancelacion !== undefined) { sets.push(`motivo_cancelacion = $${idx++}`); values.push(motivo_cancelacion); }
+    if (fecha) { sets.push(`fecha = $${idx++}`); values.push(fecha); }
+    if (hora_inicio) { sets.push(`hora_inicio = $${idx++}`); values.push(hora_inicio); }
+    if (hora_fin) { sets.push(`hora_fin = $${idx++}`); values.push(hora_fin); }
+    if (observaciones !== undefined) { sets.push(`observaciones = $${idx++}`); values.push(observaciones); }
+
+    values.push(id);
+    const result = await client.query(
+      `UPDATE appointments SET ${sets.join(', ')} WHERE id = $${idx} RETURNING *`,
+      values
+    );
+
+    // 7. Auditoría
+    await logAudit({
+      userId,
+      accion: estado === 'ATENDIDA' ? 'CHECKIN_CITA' : estado === 'NO_SHOW' ? 'NOSHOW_CITA' : estado === 'CANCELADA' ? 'CANCELAR_CITA' : 'ACTUALIZAR_CITA',
+      tablaAfectada: 'appointments',
+      registroId: id,
+      valoresAnteriores: { estado: current.estado, fecha: current.fecha, hora_inicio: current.hora_inicio },
+      valoresNuevos: data,
+      ipAddress
+    });
+
+    await client.query('COMMIT');
+    return normalizarCitaHHMM(result.rows[0]);
+  } catch (err) {
+    try { await client.query('ROLLBACK'); } catch (_) { }
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
 // DEF-BACKEND-404: getAppointments - listado con filtros para frontend
 // GET /api/appointments?fecha=2026-11-16&professional_id=prof-1&estado=...&client_id=...
 export async function getAppointments(filters = {}) {

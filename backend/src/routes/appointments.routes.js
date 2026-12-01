@@ -8,7 +8,7 @@
 import { Router } from 'express';
 import { authenticateToken } from '../middlewares/auth.js';
 import { authorizeRoles } from '../middlewares/rbac.js';
-import { createAppointment, getAppointmentById, getAppointments } from '../services/appointments.service.js';
+import { createAppointment, getAppointmentById, getAppointments, updateAppointment } from '../services/appointments.service.js';
 
 const router = Router();
 
@@ -59,6 +59,26 @@ router.get(
     async (req, res, next) => {
         try {
             const appointment = await getAppointmentById(req.params.id);
+            return res.status(200).json(appointment);
+        } catch (err) {
+            next(err);
+        }
+    }
+);
+
+// ─────────────────────────────────────────────────────────────
+// PATCH /api/appointments/:id — Actualizar cita (PT-5 Check-in / No-Show, PT-6)
+// RBAC §7.1: Solo ADMIN y PROFESIONAL (CLIENTE recibe 403)
+// ─────────────────────────────────────────────────────────────
+router.patch(
+    '/appointments/:id',
+    authenticateToken,
+    authorizeRoles('ADMIN', 'PROFESIONAL'),
+    async (req, res, next) => {
+        try {
+            const userId = req.user.id;
+            const ipAddress = req.ip || req.socket?.remoteAddress || null;
+            const appointment = await updateAppointment(req.params.id, req.body, userId, ipAddress);
             return res.status(200).json(appointment);
         } catch (err) {
             next(err);
