@@ -7,7 +7,6 @@ import appointmentsRoutes from './routes/appointments.routes.js';
 import paymentsRoutes from './routes/payments.routes.js';
 import schedulesRoutes from './routes/schedules.routes.js';
 import waitlistRoutes from './routes/waitlist.routes.js';
-import servicesRoutes from './routes/services.routes.js';
 import { errorHandler } from './middlewares/errorHandler.js';
 
 dotenv.config();
@@ -30,7 +29,6 @@ app.use('/api', appointmentsRoutes);
 app.use('/api', paymentsRoutes);
 app.use('/api', schedulesRoutes);
 app.use('/api', waitlistRoutes);
-app.use('/api', servicesRoutes);
 
 app.use((req, res) => {
   res.status(404).json({
